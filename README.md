@@ -1,5 +1,9 @@
 # ClassDeck Studio
 
+**[Abrir la app](https://franlopez9.github.io/ClassDeck-Studio/)**
+
+Funciona en Mac, PC y tablet. No necesitas cuenta ni instalar nada.
+
 Una app para profes de idiomas: actividades interactivas por estudiante y herramientas para la clase, en un solo archivo y sin instalar nada.
 
 ## Cómo empezar
