@@ -11904,16 +11904,15 @@ ${body}`);
       } else if (toolId === "wordsearch") {
         state.tools.wsText = "appetizer | entrada\nwaitress | mesera\ndessert | postre\nnapkin | servilleta\ncheck | la cuenta\norder | pedir";
       } else if (toolId === "baamboozle") {
-  } else if (toolId === "baamboozle") {
-     state.tools.baamText = isEn
-       ? "Past tense of 'buy' | bought\nFix: She go to work every day | She goes to work every day\nOpposite of 'expensive' | cheap / affordable\nMake a sentence with 'although' | Open answer\nSynonym of 'happy' | glad / joyful\nPast participle of 'write' | written"
-       : "Pasado de 'buy' | bought\nCorrige: She go to school | She goes to school\nOpuesto de 'expensive' | cheap\nHaz una oración con 'aunque' | Respuesta libre\nSinónimo de 'happy' | alegre / contenta\nParticipio de 'write' | written";
-   }
- }
- saveState();
- Sound.pop();
- renderToolWizardStep();
-}
+        state.tools.baamText = isEn
+          ? "Past tense of 'buy' | bought\nFix: She go to work every day | She goes to work every day\nOpposite of 'expensive' | cheap / affordable\nMake a sentence with 'although' | Open answer\nSynonym of 'happy' | glad / joyful\nPast participle of 'write' | written"
+          : "Pasado de 'buy' | bought\nCorrige: She go to school | She goes to school\nOpuesto de 'expensive' | cheap\nOración usando 'although' | Respuesta libre\nPasado participio de 'write' | written\nTraduce: Fecha límite | Deadline";
+      }
+      saveState();
+      Sound.pop();
+      renderToolWizardStep();
+    }
+
     function openToolWizardModal(startStep = 1) {
       if (!activeTool || activeTool === "dice") return;
       const steps = getToolWizardSteps(activeTool);
