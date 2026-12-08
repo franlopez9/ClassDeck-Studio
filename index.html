@@ -11893,47 +11893,22 @@ ${body}`);
     function insertToolSample(toolId) {
       const isEn = state.lang === "en";
       if (toolId === "ducks" || toolId === "picker") {
-        const sample = "Sofía
-Mateo
-Valentina
- Sebastián
-Camila".replace(" Sebastián", "Sebastián");
+        const sample = "Sofía\nMateo\nValentina\nSebastián\nCamila";
         if (toolId === "ducks") state.tools.duckText = sample;
         else { state.tools.namesText = sample; removedNames = []; }
       } else if (toolId === "wheel") {
         state.tools.wheelText = isEn
-          ? "Describe your last trip
-What would you do with $1M?
-3 irregular verbs in past
-Ask the teacher a question
-Favorite movie & why"
-          : "Describe tu último viaje
-¿Qué harías con $1 millón?
-3 verbos en pasado
-Hazle una pregunta al profe
-Tu película favorita y por qué";
+          ? "Describe your last trip\nWhat would you do with $1M?\n3 irregular verbs in past\nAsk the teacher a question\nFavorite movie & why"
+          : "Describe tu último viaje\n¿Qué harías con $1 millón?\n3 verbos en pasado\nHazle una pregunta al profe\nTu película favorita y por qué";
         wheelRemoved = []; wheelPending = null;
       } else if (toolId === "wordsearch") {
-        state.tools.wsText = "appetizer | entrada
-waitress | mesera
-dessert | postre
-napkin | servilleta
-check | la cuenta
-order | pedir";
+        state.tools.wsText = "appetizer | entrada\nwaitress | mesera\ndessert | postre\nnapkin | servilleta\ncheck | la cuenta\norder | pedir";
       } else if (toolId === "baamboozle") {
         state.tools.baamText = isEn
-          ? "Past tense of 'buy' | bought
-Fix: She go to work every day | She goes to work every day
-Opposite of 'expensive' | cheap / affordable
-Make a sentence with 'although' | Open answer
-Synonym of 'happy' | glad / joyful
-Past participle of 'write' | written"
-          : "Pasado de 'buy' | bought
-Corrige: She go to school | She goes to school
-Opuesto de 'expensive' | cheap
-Oración usando 'although' | Respuesta libre
-Pasado participio de 'write' | written
-Traduce: Fecha límite | Deadline";
+          ? "Past tense of 'buy' | bought\nFix: She go to work every day | She goes to work every day\nOpposite of 'expensive' | cheap / affordable\nMake a sentence with 'although' | Open answer\nSynonym of 'happy' | glad / joyful\nPast participle of 'write' | written"
+          : "Pasado de 'buy' | bought\nCorrige: She go to school | She goes to school\nOpuesto de 'expensive' | cheap\nHaz una oración con 'aunque' | Respuesta libre\nSinónimo de 'happy' | alegre / contenta\nParticipio de 'write' | written";
+      }
+    }
       }
       saveState();
       Sound.pop();
