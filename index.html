@@ -2945,7 +2945,7 @@
     <div class="fx-sub" id="spinSub"></div>
     <div class="spin-stage" id="spinStage">
       <div class="wheel-pointer" id="spinPointer"><svg viewBox="0 0 26 22" aria-hidden="true"><path d="M13 21 2 3h22z" fill="currentColor" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
-      <canvas id="spinCanvas"></canvas>
+      <div class="cd-canvas-center" style="position:relative; display:inline-flex; align-items:center; justify-content:center;"><canvas id="spinCanvas"></canvas><div class="cd-hamster-hub big" id="bigHamsterHub"></div></div>
     </div>
     <div class="result-card" id="spinResult"></div>
     <div class="fx-actions" id="spinActions"></div>
@@ -3000,6 +3000,319 @@
       <div id="baamCardAnswer" style="display:none; padding:12px; background:var(--success-soft); color:var(--success); border-radius:8px; font-weight:600; margin-bottom:16px;"></div>
       <div id="baamModalActions" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;"></div>
     </div>
+  </div>
+
+
+  <!-- =====================================================================
+       CLASSDECK STUDIO v5.2 UPGRADE (Guided Tool Wizard + "Iniciar Actividad"
+       Hero CTA, Always-Visible "+ Crear Actividad" 4-Step Wizard, Teacher Wiki,
+       Feedback to fran.lopez@languageinstructor.online, Mobile Guard,
+       Running Wheel Hamster, Live Mode & Quick Timer)
+       ===================================================================== -->
+  <style>
+    /* 1. MOBILE REMINDER OVERLAY (TABLET / LAPTOP / DESKTOP ONLY) */
+    #cdMobileGuard {
+      position: fixed; inset: 0; z-index: 999999;
+      background: rgba(14, 14, 18, 0.86);
+      backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    #cdMobileGuard.show { display: flex; }
+    .cd-mg-card {
+      max-width: 400px; width: 100%; background: var(--surface, #fff); color: var(--text, #111);
+      border-radius: 26px; padding: 28px 24px; text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+    .cd-mg-ico {
+      width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 16px;
+      background: linear-gradient(180deg, #60a5fa, #2563eb); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 22px -8px rgba(37,99,235,0.65);
+    }
+    .cd-mg-ico svg { width: 32px; height: 32px; }
+
+    /* 2. SIDEBAR LAYOUT FIX SO "+ CREAR ACTIVIDAD" IS ALWAYS VISIBLE */
+    .sidebar {
+      display: flex; flex-direction: column;
+    }
+    .side-students {
+      flex: 1 1 auto; min-height: 110px; overflow-y: auto; padding-right: 2px;
+    }
+    .side-footer {
+      flex-shrink: 0; padding-top: 8px; border-top: 0.5px solid var(--hair);
+    }
+    .cd-empty-side-cta {
+      margin-top: 10px; width: 100%; justify-content: center; font-weight: 600;
+    }
+
+    /* 3. CLEAN FULL-WIDTH STAGE FOR TOOLS + GUIDED EMPTY HERO */
+    #toolsView.tool-clean-stage .tool-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #toolsView.tool-clean-stage .tool-grid > .card.cd-tool-settings-card {
+      display: none !important;
+    }
+    .cd-tool-empty-hero {
+      max-width: 460px; margin: 28px auto; padding: 32px 24px; text-align: center;
+      border-radius: 24px; background: color-mix(in srgb, var(--ctl) 55%, var(--surface));
+      border: 1px dashed var(--hair-strong);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .cd-tool-empty-hero h3 {
+      font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0 0;
+    }
+    .cd-tool-empty-hero p {
+      font-size: 13.5px; color: var(--text-muted); line-height: 1.5; margin: 0 0 8px;
+    }
+    .cd-start-guided-cta {
+      padding: 12px 24px !important; font-size: 15px !important; font-weight: 700 !important;
+      border-radius: 999px !important; gap: 8px !important;
+      box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--accent) 65%, #000) !important;
+    }
+
+    /* Compact Sound Bar inside open tools */
+    #toolsView.tool-open #soundBar { display: none !important; }
+    #toolsView.tool-open #soundBar.sound-pop-open {
+      display: flex !important; position: fixed; top: 68px; right: 28px; z-index: 250;
+      box-shadow: var(--lift-hi); border: 0.5px solid var(--hair-strong);
+    }
+
+    /* 4. SUBTLE PILLS: HOW TO USE IN CLASS, CONFIGURE, LIVE MODE & CREATE ACTIVITY */
+    .cd-subtle-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 13px; border-radius: 999px; border: none;
+      background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+      color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: transform 0.15s, filter 0.15s, background 0.15s;
+      box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 26%, transparent);
+      white-space: nowrap;
+    }
+    .cd-subtle-pill:hover { filter: brightness(0.96); transform: translateY(-1px); }
+    .cd-subtle-pill .ic { width: 14px; height: 14px; }
+    .cd-subtle-pill.neutral {
+      background: var(--ctl); color: var(--text);
+      box-shadow: inset 0 0 0 0.5px var(--hair-strong);
+    }
+    .cd-subtle-pill.solid {
+      background: var(--primary); color: var(--on-primary);
+      box-shadow: 0 4px 12px -4px rgba(0,0,0,0.28);
+    }
+    .cd-subtle-pill.solid .ic { color: var(--on-primary); }
+    .ph-right .btn.pill.cd-top-create {
+      background: var(--primary) !important; color: var(--on-primary) !important;
+      font-weight: 700 !important; padding: 6px 13px !important;
+    }
+    .ph-right .btn.pill.cd-top-create .ic { color: var(--on-primary) !important; }
+    .ph-right .btn.pill.live-on {
+      background: #16a34a !important; color: #fff !important;
+      box-shadow: 0 4px 12px -4px rgba(22,163,74,0.55) !important;
+    }
+    .ph-right .btn.pill.live-on .ic { color: #fff !important; }
+
+    /* Live Class Screen-Share Clean Mode */
+    body.cd-live-class .pg-tools,
+    body.cd-live-class .side-footer,
+    body.cd-live-class #exportBtn,
+    body.cd-live-class #importBtn,
+    body.cd-live-class .cd-hide-in-live {
+      display: none !important;
+    }
+
+    /* 5. STEP-BY-STEP WIZARDS (BOTH STUDENT ACTIVITY WIZARD & TOOL GUIDED WIZARD) */
+    #toolWizardModal .modal { max-width: 580px; width: 100%; padding: 22px; }
+    .wz-steps {
+      display: grid; grid-template-columns: repeat(var(--wz-cols, 4), 1fr); gap: 8px;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 0.5px solid var(--hair-strong);
+    }
+    .wz-step {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 12px; background: var(--ctl); color: var(--text-muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; border: none; text-align: left;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .wz-step i {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--surface);
+      color: var(--text-muted); font-style: normal; font-weight: 800; font-size: 11px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .wz-step.active {
+      background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+      color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent);
+    }
+    .wz-step.active i { background: var(--accent); color: #fff; }
+    .wz-step.done i { background: #34c759; color: #fff; }
+    .wz-banner {
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 14px;
+      border: 0.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    .wz-banner h4 { font-size: 16px; font-weight: 800; margin-bottom: 3px; }
+    .wz-banner p { font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.45; }
+    .wz-stu-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .wz-type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .wz-type-opt {
+      display: flex; align-items: flex-start; gap: 11px; padding: 13px;
+      border-radius: 16px; border: none; background: var(--ctl); color: var(--text);
+      cursor: pointer; text-align: left; font: inherit; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .wz-type-opt:hover { transform: translateY(-2px); }
+    .wz-type-opt.on {
+      background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .wz-type-opt strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .wz-type-opt small { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+    .wz-sample-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    @media (max-width: 600px) { .wz-steps { grid-template-columns: repeat(2, 1fr); } }
+
+    /* 6. INTERACTIVE TEACHER WIKI */
+    #wikiModal .modal {
+      max-width: 800px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 86vh;
+    }
+    .wk-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 440px; flex: 1; overflow: hidden; }
+    .wk-nav {
+      border-right: 0.5px solid var(--hair-strong); padding: 12px 10px; overflow-y: auto;
+      background: color-mix(in srgb, var(--ctl) 55%, transparent); display: flex; flex-direction: column; gap: 3px;
+    }
+    .wk-nav-cat { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 10px 10px 4px; }
+    .wk-nav-btn {
+      border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; font-weight: 500;
+      padding: 8px 10px; border-radius: 10px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .wk-nav-btn:hover { background: var(--ctl); }
+    .wk-nav-btn.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 700; }
+    .wk-body { padding: 22px 26px; overflow-y: auto; }
+    .wk-body h3 { font-size: 21px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .wk-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--ctl); color: var(--text-muted); margin-bottom: 14px; }
+    .wk-card { background: var(--ctl); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+    .wk-card h4 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .wk-card ol, .wk-card ul { margin: 0 0 0 18px; font-size: 13px; line-height: 1.58; color: var(--text); }
+    .wk-card li + li { margin-top: 5px; }
+    @media (max-width: 700px) { .wk-layout { grid-template-columns: 1fr; } .wk-nav { max-height: 150px; border-right: none; border-bottom: 0.5px solid var(--hair-strong); } }
+
+    /* 7. RUNNING HAMSTER IN THE CENTER OF THE SPINNING WHEEL */
+    .cd-wheel-hub-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: min(340px, 100%); }
+    .cd-hamster-hub {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 22%; aspect-ratio: 1 / 1; min-width: 68px; min-height: 68px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #fffbeb 72%, #fde68a);
+      box-shadow: 0 0 0 3.5px #ffffff, 0 6px 18px rgba(0,0,0,0.34), inset 0 2px 5px rgba(245,158,11,0.28);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 6; user-select: none; overflow: hidden;
+      transition: transform 0.18s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+    .cd-hamster-hub.big { width: 20.5%; min-width: 86px; min-height: 86px; }
+    .cd-hamster-hub:hover { transform: translate(-50%, -50%) scale(1.08); }
+    .cd-hamster-hub svg { width: 88% !important; height: 88% !important; image-rendering: pixelated; display: block; }
+    .cd-hamster-hub.running { animation: hmHubBounce 0.22s ease-in-out infinite alternate; }
+    @keyframes hmHubBounce { from { transform: translate(-50%, -51.5%) scale(1.02); } to { transform: translate(-50%, -48.5%) scale(0.99); } }
+
+    /* 8. FLOATING QUICK CLASS TIMER */
+    #cdQuickTimer {
+      position: fixed; bottom: 20px; right: 20px; z-index: 240;
+      display: none; align-items: center; gap: 8px; padding: 8px 14px;
+      border-radius: 999px; background: var(--glass-strong);
+      backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: var(--lift-hi), inset 0 1px 0 var(--glass-edge); font-variant-numeric: tabular-nums;
+    }
+    #cdQuickTimer.open { display: inline-flex; animation: pop 0.18s ease; }
+    #cdQuickTimer .qt-clock { font-family: var(--rounded); font-size: 20px; font-weight: 800; min-width: 54px; text-align: center; }
+    #cdQuickTimer.urgent { background: #fef2f2; color: #dc2626; box-shadow: 0 0 0 2px #ef4444, var(--lift-hi); }
+  </style>
+
+  <!-- MOBILE REMINDER -->
+  <div id="cdMobileGuard">
+    <div class="cd-mg-card">
+      <div class="cd-mg-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+      </div>
+      <h3 id="mgTitle" style="font-size:20px; font-weight:800; margin-bottom:8px;">Diseñado para Tablet o Computadora</h3>
+      <p id="mgBody" style="font-size:13.5px; color:var(--text-muted); line-height:1.55; margin-bottom:18px;"></p>
+      <button class="btn btn-primary" id="mgBtn" style="width:100%; justify-content:center; padding:11px 16px;" onclick="dismissMobileGuard()"></button>
+    </div>
+  </div>
+
+  <!-- MODAL: GUIDED STEP-BY-STEP SETUP FOR TOOLS & GAMES -->
+  <div class="modal-backdrop" id="toolWizardModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="twIconBadge"></span>
+          <h3 id="twModalTitle" style="font-size:18px; font-weight:800; margin:0;">Configurar Actividad</h3>
+        </div>
+        <button class="btn btn-sm icon-only" onclick="closeToolWizard()">✕</button>
+      </div>
+      <div id="twStepsBar"></div>
+      <div id="twStepBody"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:18px; padding-top:14px; border-top:0.5px solid var(--hair-strong);">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn" id="twPrevBtn" onclick="moveToolWizard(-1)">← Anterior</button>
+          <button type="button" class="cd-subtle-pill" id="twHowBtn" onclick="closeToolWizard(); openWikiModal(activeTool || 'wizard')">?</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" id="twCancelBtn" onclick="closeToolWizard()">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="twNextBtn" onclick="moveToolWizard(1)">Siguiente →</button>
+          <button type="button" class="btn btn-primary" id="twFinishBtn" onclick="finishToolWizard()">¡Iniciar Actividad!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TEACHER WIKI & CLASSROOM GUIDES -->
+  <div class="modal-backdrop" id="wikiModal">
+    <div class="modal">
+      <div class="mac-titlebar">
+        <div class="mac-lights"><button class="mac-light red" onclick="closeWikiModal()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="mac-light"></span><span class="mac-light"></span></div>
+        <div class="mac-title" id="wikiHeaderTitle">Wiki · Guía para Profesores</div>
+      </div>
+      <div class="wk-layout">
+        <nav class="wk-nav" id="wikiNav"></nav>
+        <article class="wk-body" id="wikiArticle"></article>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FEEDBACK & SUGGESTIONS -> fran.lopez@languageinstructor.online -->
+  <div class="modal-backdrop" id="feedbackModal">
+    <div class="modal" style="max-width:500px; padding:0; overflow:hidden;">
+      <div class="mac-titlebar">
+        <div class="mac-lights"><button class="mac-light red" onclick="closeFeedbackModal()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="mac-light"></span><span class="mac-light"></span></div>
+        <div class="mac-title" id="fbHeaderTitle">Enviar Feedback o Sugerencia</div>
+      </div>
+      <div style="padding:20px 22px;">
+        <p class="muted" id="fbIntro" style="margin-bottom:12px; font-size:13px;"></p>
+        <label class="form-label" id="fbCatLbl" style="margin-top:4px;">Categoría</label>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px;" id="fbCatGroup">
+          <button type="button" class="opt-chip active" data-fbcat="bug" onclick="setFbCat('bug')" style="justify-content:center; padding:8px 6px; font-size:12px;">🐛 Bug</button>
+          <button type="button" class="opt-chip" data-fbcat="activity" onclick="setFbCat('activity')" style="justify-content:center; padding:8px 6px; font-size:12px;">✨ Actividad</button>
+          <button type="button" class="opt-chip" data-fbcat="feature" onclick="setFbCat('feature')" style="justify-content:center; padding:8px 6px; font-size:12px;">🚀 Función</button>
+        </div>
+
+        <label class="form-label" id="fbNameLbl">Tu nombre (opcional)</label>
+        <input type="text" id="fbTeacherName" placeholder="Ej. Profesora Laura" style="margin-bottom:10px;" />
+
+        <label class="form-label" id="fbMsgLbl">Cuéntanos los detalles</label>
+        <textarea id="fbMessage" rows="4" placeholder="Describe el bug o tu idea de actividad o mejora..."></textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="fbCopyBtn" onclick="copyFeedbackText()">📋 Copiar texto</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="closeFeedbackModal()" id="fbCancelBtn">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="sendFeedbackEmail()" id="fbSendBtn">Enviar correo ↗</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING QUICK TIMER -->
+  <div id="cdQuickTimer">
+    <span class="qt-clock" id="qtDisplay">01:00</span>
+    <button class="btn btn-sm" onclick="setQuickTimer(30)">30s</button>
+    <button class="btn btn-sm" onclick="setQuickTimer(60)">1m</button>
+    <button class="btn btn-sm" onclick="setQuickTimer(120)">2m</button>
+    <button class="btn btn-sm btn-primary" id="qtToggleBtn" onclick="toggleQuickTimer()">▶</button>
+    <button class="btn btn-sm icon-only" onclick="closeQuickTimer()">✕</button>
   </div>
 
   <script>
@@ -6400,13 +6713,7 @@ setText("sideBackupLabel", "sideBackup");
       ctx.lineWidth = Math.max(2, size * 0.008);
       ctx.strokeStyle = "#fff";
       ctx.stroke();
-      if (opts.big) {
-        ctx.fillStyle = "#fff";
-        ctx.font = `800 ${Math.round(hub * 0.42)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(state.lang === "es" ? "GIRA" : "SPIN", c, c + 1);
-      }
+      /* Center hub left clean for the animated running hamster */
     }
 
     // Fits a label inside its slice: shrinks the font, then tries two lines, and only then truncates.
@@ -9598,10 +9905,20 @@ setText("sideBackupLabel", "sideBackup");
       bitcoin: "https://pay.tiankii.com/m/franciscolopez/ccb159c5-6181-4657-9506-e850b3b415ac"
     };
     // Bump APP_VERSION and add an entry to WHATS_NEW to show the update sheet once to every teacher.
-    const APP_VERSION = "2026.12.01j";
+    const APP_VERSION = "2026.12.08";
     const WHATS_NEW = {
-      es: ["Pizarra: ahora puedes editar el texto que ya escribiste. Con la herramienta Texto, toca un texto para seleccionarlo, arrástralo para moverlo y vuelve a tocarlo para corregirlo.", "Nueva barra de formato para el texto: tipo de letra (Sistema, Redondeada, Serif, Monoespaciada y Pizarra), tamaño, negrita, cursiva, subrayado y color.", "Arrastra la esquina del texto para agrandarlo o achicarlo. También puedes duplicarlo o eliminarlo, y usar ⌘B, ⌘I, ⌘U, ⌘D, las flechas y Supr."],
-      en: ["Whiteboard: you can now edit text you've already written. With the Text tool, click a text to select it, drag to move it and click it again to fix it.", "New text format bar: font (System, Rounded, Serif, Monospaced and Chalkboard), size, bold, italic, underline and colour.", "Drag the corner of a text to make it bigger or smaller. You can also duplicate or delete it, and use ⌘B, ⌘I, ⌘U, ⌘D, the arrow keys and Delete."]
+      es: [
+        "Asistente guiado paso a paso: crear actividades para tus estudiantes o iniciar juegos en Herramientas ahora te guía paso por paso con ejemplos en 1 clic.",
+        "Escenario limpio al compartir pantalla: la Sopa de Letras y las herramientas ocultan las listas de edición para aprovechar toda la pantalla sin duplicar palabras.",
+        "Wiki para profesores y guía «¿Cómo usar en clase?» integrada en cada actividad y juego, más Modo Clase y Timer rápido en la barra superior.",
+        "Nuevo hámster animado corriendo en el centro de la Ruleta, recordatorio de pantalla en móviles y buzón directo de Sugerencias / Feedback."
+      ],
+      en: [
+        "Step-by-step guided builder: creating student activities and launching Class Tools now guides you step-by-step with 1-click samples.",
+        "Clean screen-share stage: Word Search and tools tuck word lists away so games fill the screen without duplicating answers.",
+        "Teacher Wiki & 'How to use in class?' button on every activity and game, plus Live Class clean mode and a floating Quick Timer.",
+        "New animated hamster running inside the Spin Wheel hub, mobile screen reminder, and a direct Feedback & Suggestions modal."
+      ]
     };
     const firstName = () => (teacher.name || "").trim().split(/\s+/)[0] || "";
 
@@ -9659,7 +9976,7 @@ setText("sideBackupLabel", "sideBackup");
     function maybeShowWhatsNew() {
       const seen = localStorage.getItem("classdeck_seen_version");
       if (seen === APP_VERSION) return;
-      if (!seen && (!teacher.setup || !state.onboarded)) {
+      if (!seen && !teacher.setup && !state.decks.length) {
         try { localStorage.setItem("classdeck_seen_version", APP_VERSION); } catch {}
         return;
       }
@@ -11067,6 +11384,1312 @@ setText("sideBackupLabel", "sideBackup");
     else if (!state.onboarded) setTimeout(startTour, 500);
     else maybeShowWhatsNew();
     Pet.schedule(true);
+
+
+    /* ================= CLASSDECK STUDIO v5.2 UPGRADE LOGIC ================= */
+    const EXTRA_I18N = {
+      es: {
+        wikiBtn: "Wiki y Guías",
+        howToUse: "¿Cómo usar en clase?",
+        editToolCfg: "Configurar paso a paso",
+        startActivityBtn: "Iniciar Actividad",
+        startGuidedHeroBtn: "Iniciar Actividad (Paso a paso)",
+        createStudentActBtn: "+ Crear Actividad",
+        liveMode: "Modo Clase",
+        timerBtn: "Timer",
+        feedbackBtn: "Sugerencias / Feedback",
+        wzStep1: "Estudiante",
+        wzStep2: "Tipo",
+        wzStep3: "Nombre",
+        wzStep4: "Contenido",
+        wzS1Title: "Paso 1 · ¿Para quién es esta actividad?",
+        wzS1Sub: "Selecciona una carpeta existente para mantener todo ordenado, o escribe el nombre de un nuevo estudiante o grupo.",
+        wzS2Title: "Paso 2 · ¿Qué tipo de actividad quieres crear?",
+        wzS2Sub: "Elige la dinámica interactiva que resolverán juntos en clase.",
+        wzS3Title: "Paso 3 · Ponle un nombre claro a la actividad",
+        wzS3Sub: "Así la encontrarás rápido dentro de la carpeta del estudiante.",
+        wzS4Title: "Paso 4 · Llena el contenido del ejercicio",
+        wzS4Sub: "Completa los campos abajo o inserta un ejemplo de muestra con un clic para ver el formato.",
+        wzInsertSample: "✨ Insertar ejemplo",
+        wzNext: "Siguiente paso →",
+        wzBack: "← Anterior",
+        twStartNow: "🚀 ¡Guardar e Iniciar!",
+        mgTitle: "Plataforma para Tablet o Computadora",
+        mgBody: "ClassDeck Studio está diseñado exclusivamente para <strong>Tablet, Laptop o Computadora de Escritorio</strong>. En un teléfono móvil la pantalla es muy pequeña y puede causar inconvenientes al presentar actividades.",
+        mgBtn: "Entendido, continuar bajo mi responsabilidad",
+        hamsterTip: "¡Haz clic en el hámster para girar la ruleta!",
+        soundCfg: "Ajustes de sonido",
+        emptyDuckSub: "Configura los nombres y la duración en 2 pasos sencillos para arrancar la carrera.",
+        emptyPickerSub: "Carga la lista de tus alumnos en 2 pasos rápidos para elegir quién participa al azar.",
+        emptyWsSub: "Escribe tus palabras y elige la dificultad paso a paso; el tablero ocupará toda la pantalla sin duplicar listas.",
+        emptyBaamSub: "Configura los equipos y tus preguntas en 3 pasos privados antes de mostrar el tablero a la clase."
+      },
+      en: {
+        wikiBtn: "Wiki & Guides",
+        howToUse: "How to use in class?",
+        editToolCfg: "Step-by-step Setup",
+        startActivityBtn: "Start Activity",
+        startGuidedHeroBtn: "Start Activity (Step-by-step)",
+        createStudentActBtn: "+ Create Activity",
+        liveMode: "Live Class",
+        timerBtn: "Timer",
+        feedbackBtn: "Feedback & Ideas",
+        wzStep1: "Student",
+        wzStep2: "Type",
+        wzStep3: "Title",
+        wzStep4: "Content",
+        wzS1Title: "Step 1 · Who is this activity for?",
+        wzS1Sub: "Pick an existing folder to stay organized, or type a new student or group name.",
+        wzS2Title: "Step 2 · Choose the activity type",
+        wzS2Sub: "Select the interactive format your student will solve on screen.",
+        wzS3Title: "Step 3 · Name your activity",
+        wzS3Sub: "Helps you find it in seconds inside the student's folder.",
+        wzS4Title: "Step 4 · Fill in the exercise items",
+        wzS4Sub: "Add your words/sentences below, or insert a 1-click sample to see the exact format.",
+        wzInsertSample: "✨ Insert sample",
+        wzNext: "Next step →",
+        wzBack: "← Back",
+        twStartNow: "🚀 Save & Start!",
+        mgTitle: "Tablet or Computer Recommended",
+        mgBody: "ClassDeck Studio is designed for <strong>Tablet, Laptop, or Desktop computers</strong>. Mobile phone screens are too small and may cause layout issues during lessons.",
+        mgBtn: "Got it, continue anyway",
+        hamsterTip: "Click the hamster to spin the wheel!",
+        soundCfg: "Sound settings",
+        emptyDuckSub: "Add racers and pick the duration in 2 easy steps to launch the race.",
+        emptyPickerSub: "Add or load your student list in 2 quick steps to start picking names.",
+        emptyWsSub: "Enter your words and choose difficulty step-by-step; the puzzle will fill the screen cleanly.",
+        emptyBaamSub: "Set up teams and questions in 3 private steps before sharing the board with your class."
+      }
+    };
+    const tx = (k) => (EXTRA_I18N[state.lang] || EXTRA_I18N.es)[k] || k;
+
+    /* --- 1. MOBILE DEVICE REMINDER --- */
+    let mgDismissed = false;
+    function checkMobileGuard() {
+      if (mgDismissed) return;
+      const isPhone = window.innerWidth < 700 || (/Android|iPhone|iPod/i.test(navigator.userAgent) && window.innerWidth < 760);
+      const el = document.getElementById("cdMobileGuard");
+      if (!el) return;
+      document.getElementById("mgTitle").textContent = tx("mgTitle");
+      document.getElementById("mgBody").innerHTML = tx("mgBody");
+      document.getElementById("mgBtn").textContent = tx("mgBtn");
+      el.classList.toggle("show", isPhone);
+    }
+    function dismissMobileGuard() {
+      mgDismissed = true;
+      document.getElementById("cdMobileGuard").classList.remove("show");
+    }
+    window.addEventListener("resize", checkMobileGuard);
+
+    /* --- 2. TEACHER WIKI & "HOW TO USE IN CLASS" GUIDES --- */
+    const WIKI_TOPICS = {
+      wizard: {
+        catEs: "Primeros Pasos", catEn: "Getting Started",
+        titleEs: "Cómo crear actividades paso a paso", titleEn: "How to create activities step-by-step",
+        bodyEs: `
+          <span class="wk-tag">Tutorial paso a paso · Sin complicaciones</span>
+          <div class="wk-card">
+            <h4>🧭 Los 4 pasos para crear una actividad por estudiante</h4>
+            <ol>
+              <li><strong>Haz clic en "+ Crear Actividad"</strong> (disponible arriba a la derecha o en la barra lateral desde cualquier pantalla).</li>
+              <li><strong>Paso 1 (Estudiante o Grupo):</strong> Selecciona su carpeta o escribe un nombre nuevo. Antes de compartir pantalla, toca el ícono del ojo (<strong>Solo este</strong>) para ocultar a tus demás alumnos.</li>
+              <li><strong>Paso 2 (Tipo de Actividad):</strong> Elige entre <em>Ordenar Letras, Ordenar Oraciones, Completar Párrafos, Tarjetas de Vocabulario</em> o <em>Sopa de Letras</em>.</li>
+              <li><strong>Paso 3 y 4 (Título y Contenido):</strong> Elige un título sugerido y llena los ejercicios (puedes pulsar <strong>✨ Insertar ejemplo</strong> para guiarte al instante).</li>
+            </ol>
+          </div>
+          <div class="wk-card">
+            <h4>🎮 Cómo iniciar cualquier juego en "Herramientas"</h4>
+            <ul>
+              <li>Entra a cualquier juego (ej. <em>Carrera de Patos, Ruleta, Sopa de Letras, Tablero de Retos</em>) y pulsa el botón central <strong>🚀 Iniciar Actividad (Paso a paso)</strong>.</li>
+              <li>El asistente te guiará paso por paso para cargar participantes o preguntas en privado y arrancará el juego a pantalla completa.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Step-by-step tutorial · Beginner friendly</span>
+          <div class="wk-card">
+            <h4>🧭 Creating a custom student activity in 4 steps</h4>
+            <ol>
+              <li><strong>Click "+ Create Activity"</strong> (always visible in the top bar or left sidebar from any screen).</li>
+              <li><strong>Step 1 (Student or Group):</strong> Choose an existing student folder or type a new name. Use the eye icon (<strong>Focus</strong>) before sharing your screen.</li>
+              <li><strong>Step 2 (Activity Type):</strong> Pick <em>Word Unjumble, Sentence Order, Fill in the Blanks, Vocabulary Cards</em>, or <em>Word Search</em>.</li>
+              <li><strong>Steps 3 & 4 (Title & Content):</strong> Name your activity and fill in the items (use <strong>✨ Insert sample</strong> anytime to see an example).</li>
+            </ol>
+          </div>
+          <div class="wk-card">
+            <h4>🎮 Starting any Class Tool or Game</h4>
+            <ul>
+              <li>Open any tool (e.g. <em>Duck Race, Spin Wheel, Word Search, Challenge Board</em>) and click <strong>🚀 Start Activity (Step-by-step)</strong>.</li>
+              <li>Follow the 2–3 guided steps to load names or questions privately and launch the activity cleanly!</li>
+            </ul>
+          </div>`
+      },
+      unjumble: {
+        catEs: "Actividades", catEn: "Activities",
+        titleEs: "Ordenar Letras (Word Unjumble)", titleEn: "Word Unjumble",
+        bodyEs: `
+          <span class="wk-tag">Spelling · Pronunciación · Vocabulario</span>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul>
+              <li>Comparte tu pantalla y pide al estudiante que <strong>deletree la palabra letra por letra en el idioma meta</strong> mientras tú tocas las fichas.</li>
+              <li><strong>Fácil:</strong> Rechaza letras incorrectas al instante y muestra pistas (ideal A1–A2).</li>
+              <li><strong>Difícil:</strong> Sin pistas; si hay un error al comprobar, todas las letras se vuelven a desordenar.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Spelling · Pronunciation · Vocabulary</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li>Share your screen and have the student <strong>spell the word aloud in the target language</strong> while you tap each letter.</li>
+              <li><strong>Easy:</strong> Rejects wrong letters immediately with clues enabled.</li>
+              <li><strong>Hard:</strong> Hides clues and reshuffles all letters on any mistake!</li>
+            </ul>
+          </div>`
+      },
+      sentence: {
+        catEs: "Actividades", catEn: "Activities",
+        titleEs: "Ordenar Oraciones (Sentence Order)", titleEn: "Sentence Order",
+        bodyEs: `
+          <span class="wk-tag">Gramática · Sintaxis · Orden de palabras</span>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul>
+              <li>Úsala para estructuras clave (preguntas con auxiliares, adverbios, condicionales).</li>
+              <li>El alumno dicta la oración en voz alta y, tras completarla, pídele que la transforme oralmente a pasado, futuro o forma negativa.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Grammar · Word Order · Syntax</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li>Great for practicing auxiliaries in questions, adverbs, and conditionals.</li>
+              <li>Have the student dictate the sentence in order, then challenge them to switch it orally into negative or another tense.</li>
+            </ul>
+          </div>`
+      },
+      paragraph: {
+        catEs: "Actividades", catEn: "Activities",
+        titleEs: "Completar Párrafos (Fill in the Blanks)", titleEn: "Fill in the Blanks",
+        bodyEs: `
+          <span class="wk-tag">Lectura · Tiempos verbales · Contexto</span>
+          <div class="wk-card"><h4>✍️ Formato de corchetes</h4>
+            <p style="font-size:13px;">Encierra entre <code>[corchetes]</code> las palabras que faltarán: <code>Yesterday I [went] to the [office].</code> Agrega palabras trampa separadas por coma en <em>Distractoras</em>.</p>
+          </div>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul><li>El alumno lee el texto en voz alta, elige la palabra para cada número y explica por qué descartó las palabras distractoras.</li></ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Reading · Verb Tenses · Context</span>
+          <div class="wk-card"><h4>✍️ Bracket format</h4>
+            <p style="font-size:13px;">Wrap missing words in <code>[brackets]</code>: <code>Yesterday I [went] to the [office].</code> Add trick words in <em>Distractors</em>.</p>
+          </div>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul><li>Have the student read aloud, pick the word for each numbered blank, and explain why the distractors don't fit.</li></ul>
+          </div>`
+      },
+      vocab: {
+        catEs: "Actividades", catEn: "Activities",
+        titleEs: "Vocabulario y Tarjetas (Flashcards)", titleEn: "Vocabulary & Flashcards",
+        bodyEs: `
+          <span class="wk-tag">Conversación · Memoria activa</span>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul>
+              <li>Antes de voltear la tarjeta (clic o Espacio), pide al estudiante crear una oración real sobre su vida usando ese término.</li>
+              <li>Usa <em>Mezclar orden</em> al final de la clase para un repaso relámpago de 60 segundos.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Speaking · Active Recall</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li>Ask the student to make a real personal sentence with the term before flipping the card (click or Spacebar).</li>
+              <li>Use <em>Shuffle order</em> for a 60-second lightning recap at the end of the lesson.</li>
+            </ul>
+          </div>`
+      },
+      wordsearch: {
+        catEs: "Actividades y Juegos", catEn: "Activities & Games",
+        titleEs: "Sopa de Letras con Coordenadas", titleEn: "Coordinate Word Search",
+        bodyEs: `
+          <span class="wk-tag">Letras · Números · Direcciones</span>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul>
+              <li>Pulsa <strong>Iniciar Actividad / Configurar paso a paso</strong> para ingresar tus palabras sin que queden duplicadas en pantalla.</li>
+              <li>El alumno te guía diciendo las coordenadas en el idioma meta: <strong>"Column C, row 4, going right"</strong>.</li>
+              <li>En modo <strong>Difícil</strong>, las palabras con pista se ocultan con puntos para que el alumno adivine primero la palabra.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Alphabet · Numbers · Directions</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li>Use <strong>Step-by-step Setup</strong> to enter words privately so the board fills the screen cleanly.</li>
+              <li>Students call out coordinates in the target language: <strong>"Column C, row 4, going down-right"</strong>.</li>
+              <li>On <strong>Hard</strong>, words with clues are masked so students must recall the vocabulary from the clue first!</li>
+            </ul>
+          </div>`
+      },
+      baamboozle: {
+        catEs: "Juegos de Clase", catEn: "Class Games",
+        titleEs: "Tablero de Retos (Juego por Equipos / 1:1)", titleEn: "Challenge Board (Team & 1:1 Game)",
+        bodyEs: `
+          <span class="wk-tag">Competencia · Repaso dinámico</span>
+          <div class="wk-card"><h4>🎯 Instrucciones paso a paso para clase</h4>
+            <ol>
+              <li>Pulsa <strong>🚀 Iniciar Actividad (Paso a paso)</strong> para elegir equipos (Paso 1), escribir tus preguntas <code>Pregunta | Respuesta</code> (Paso 2) y activar casillas sorpresa (Paso 3).</li>
+              <li>En clases 1:1 juega <em>Estudiante vs Profesor</em>; en grupos crea de 2 a 6 equipos.</li>
+              <li>Por turnos eligen un número de casilla en el idioma meta. Pueden tocar preguntas normales o sorpresas automáticas (<strong>+25 puntos, robar al líder o perder 15</strong>).</li>
+            </ol>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Team Competition & Review</span>
+          <div class="wk-card"><h4>🎯 Step-by-step classroom guide</h4>
+            <ol>
+              <li>Click <strong>🚀 Start Activity (Step-by-step)</strong> to set teams (Step 1), enter <code>Question | Answer</code> prompts (Step 2), and toggle surprise tiles (Step 3).</li>
+              <li>Play <em>Student vs. Teacher</em> in 1:1 classes, or 2–6 teams in group lessons.</li>
+              <li>Teams call out tile numbers in the target language—watch out for <strong>+25 bonus, steal from leader, and -15 bomb</strong> tiles!</li>
+            </ol>
+          </div>`
+      },
+      wheel: {
+        catEs: "Herramientas", catEn: "Tools",
+        titleEs: "Ruleta del Hámster (Spinning Wheel)", titleEn: "Hamster Spin Wheel",
+        bodyEs: `
+          <span class="wk-tag">Conversación · Sorteos</span>
+          <div class="wk-card"><h4>🎯 Cómo usarla en clase</h4>
+            <ul>
+              <li>Configura tus preguntas o nombres en 2 pasos con <strong>Configurar paso a paso</strong>.</li>
+              <li>Haz clic en el <strong>hámster del centro</strong> para que corra y haga girar la rueda.</li>
+              <li>Elige entre <em>Elegir ganador</em> (con confeti) o <em>Descalificar</em> (elimina opciones hasta quedar una).</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Speaking Prompts · Randomizer</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li>Set up speaking topics or names in 2 steps via <strong>Step-by-step Setup</strong>.</li>
+              <li>Click the <strong>hamster in the center</strong> to make it run and spin the wheel!</li>
+              <li>Choose <em>Pick a winner</em> or <em>Eliminate mode</em> until one option remains.</li>
+            </ul>
+          </div>`
+      },
+      ducks: {
+        catEs: "Herramientas y Juegos", catEn: "Tools & Games",
+        titleEs: "Carrera de Patos, Selector, Dados, Moneda, PPT y X-O", titleEn: "Duck Race, Picker, Dice, Coin, RPS & Tic-Tac-Toe",
+        bodyEs: `
+          <span class="wk-tag">Energía y Participación en Clase</span>
+          <div class="wk-card"><h4>🎯 Cómo usarlos en clase</h4>
+            <ul>
+              <li><strong>Carrera de Patos:</strong> Pulsa <strong>🚀 Iniciar Actividad (Paso a paso)</strong>, agrega o carga los nombres de tu grupo en el Paso 1, elige los segundos de duración en el Paso 2 y arranca la carrera con música y podio. El ganador (o último lugar) responde la pregunta del día.</li>
+              <li><strong>X-O y Piedra Papel o Tijera:</strong> Ideales para pausas activas de 3 minutos; el alumno debe decir una oración correcta antes de su jugada y quien pierda recibe un <strong>Reto lingüístico</strong> automático.</li>
+            </ul>
+          </div>`,
+        bodyEn: `
+          <span class="wk-tag">Classroom Energizers</span>
+          <div class="wk-card"><h4>🎯 How to use in class</h4>
+            <ul>
+              <li><strong>Duck Race:</strong> Click <strong>🚀 Start Activity (Step-by-step)</strong>, enter or load your group names in Step 1, choose race duration in Step 2, and launch!</li>
+              <li><strong>Tic-Tac-Toe & RPS:</strong> Require a target-language sentence per move, and let the automatic <strong>loser's challenge</strong> prompt extra speaking practice.</li>
+            </ul>
+          </div>`
+      }
+    };
+
+    let activeWikiKey = "wizard";
+    function openWikiModal(topicKey = "wizard") {
+      if (!WIKI_TOPICS[topicKey]) {
+        if (["picker", "ducks", "dice", "coin", "rps", "ttt"].includes(topicKey)) topicKey = "ducks";
+        else topicKey = "wizard";
+      }
+      activeWikiKey = topicKey;
+      renderWikiModal();
+      document.getElementById("wikiModal").classList.add("open");
+    }
+    function closeWikiModal() { document.getElementById("wikiModal").classList.remove("open"); }
+    function renderWikiModal() {
+      const isEn = state.lang === "en";
+      document.getElementById("wikiHeaderTitle").textContent = isEn ? "ClassDeck Wiki · Teacher Guide" : "Wiki · Guía Paso a Paso para Profesores";
+      const nav = document.getElementById("wikiNav");
+      let lastCat = "";
+      nav.innerHTML = Object.entries(WIKI_TOPICS).map(([k, v]) => {
+        const cat = isEn ? v.catEn : v.catEs;
+        const head = cat !== lastCat ? `<div class="wk-nav-cat">${escapeHtml(cat)}</div>` : "";
+        lastCat = cat;
+        return `${head}<button class="wk-nav-btn ${k === activeWikiKey ? "on" : ""}" onclick="openWikiModal('${k}')">${escapeHtml(isEn ? v.titleEn : v.titleEs)}</button>`;
+      }).join("");
+      const cur = WIKI_TOPICS[activeWikiKey];
+      document.getElementById("wikiArticle").innerHTML = `<h3>${escapeHtml(isEn ? cur.titleEn : cur.titleEs)}</h3>${isEn ? cur.bodyEn : cur.bodyEs}`;
+    }
+
+    /* --- 3. DIRECT FEEDBACK MODAL -> fran.lopez@languageinstructor.online --- */
+    let currentFbCat = "bug";
+    function openFeedbackModal() {
+      const isEn = state.lang === "en";
+      document.getElementById("fbHeaderTitle").textContent = isEn ? "Send Feedback or Suggestion" : "Enviar Feedback o Sugerencia";
+      document.getElementById("fbIntro").innerHTML = isEn
+        ? `Found a bug or have an idea for a new activity or feature? Send it directly to <strong>fran.lopez@languageinstructor.online</strong>.`
+        : `¿Encontraste algún bug o tienes una sugerencia de actividad o funcionalidad? Envíala directo a <strong>fran.lopez@languageinstructor.online</strong>.`;
+      document.getElementById("fbCatLbl").textContent = isEn ? "Feedback type" : "Tipo de mensaje";
+      document.getElementById("fbNameLbl").textContent = isEn ? "Your name (optional)" : "Tu nombre (opcional)";
+      document.getElementById("fbMsgLbl").textContent = isEn ? "Message / Details" : "Detalles o sugerencia";
+      document.getElementById("fbCancelBtn").textContent = t("cancel");
+      document.getElementById("fbSendBtn").textContent = isEn ? "Send Email ↗" : "Enviar correo ↗";
+      document.getElementById("fbCopyBtn").textContent = isEn ? "📋 Copy text" : "📋 Copiar texto";
+      const nameInput = document.getElementById("fbTeacherName");
+      if (!nameInput.value && typeof teacher === "object" && teacher?.name) nameInput.value = teacher.name;
+      const labels = isEn
+        ? { bug: "🐛 Bug Report", activity: "✨ Activity Idea", feature: "🚀 New Feature" }
+        : { bug: "🐛 Reportar Bug", activity: "✨ Sugerir Actividad", feature: "🚀 Funcionalidad" };
+      document.querySelectorAll("#fbCatGroup [data-fbcat]").forEach(b => { b.textContent = labels[b.dataset.fbcat]; });
+      setFbCat(currentFbCat);
+      document.getElementById("feedbackModal").classList.add("open");
+    }
+    function closeFeedbackModal() { document.getElementById("feedbackModal").classList.remove("open"); }
+    function setFbCat(cat) {
+      currentFbCat = cat;
+      document.querySelectorAll("#fbCatGroup [data-fbcat]").forEach(b => b.classList.toggle("active", b.dataset.fbcat === cat));
+    }
+    function buildFeedbackPayload() {
+      const catMap = { bug: "Reporte de Bug", activity: "Sugerencia de Actividad", feature: "Sugerencia de Funcionalidad" };
+      const name = (document.getElementById("fbTeacherName").value || "").trim() || "Profesor/a ClassDeck";
+      const msg = (document.getElementById("fbMessage").value || "").trim();
+      const subject = `[ClassDeck Studio · ${catMap[currentFbCat]}] - ${name}`;
+      const body = `Hola Francisco,
+
+Tipo: ${catMap[currentFbCat]}
+Profesor/a: ${name}
+
+Mensaje:
+${msg}
+
+---
+ClassDeck Studio (${window.innerWidth}x${window.innerHeight})`;
+      return { msg, subject, body };
+    }
+    function sendFeedbackEmail() {
+      const { msg, subject, body } = buildFeedbackPayload();
+      if (!msg) { document.getElementById("fbMessage").focus(); return; }
+      window.location.href = `mailto:fran.lopez@languageinstructor.online?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      closeFeedbackModal();
+    }
+    function copyFeedbackText() {
+      const { msg, subject, body } = buildFeedbackPayload();
+      if (!msg) { document.getElementById("fbMessage").focus(); return; }
+      navigator.clipboard?.writeText(`Para: fran.lopez@languageinstructor.online
+Asunto: ${subject}
+
+${body}`);
+      const btn = document.getElementById("fbCopyBtn");
+      btn.textContent = state.lang === "en" ? "✓ Copied!" : "✓ ¡Copiado!";
+      setTimeout(() => { btn.textContent = state.lang === "en" ? "📋 Copy text" : "📋 Copiar texto"; }, 1800);
+    }
+
+    /* --- 4. RUNNING KAWAII HAMSTER IN THE SPINNING WHEEL --- */
+    let hmFrame = 0, hmLastAngle = 0, hmCelebrateUntil = 0;
+    function getHamsterColorKey() {
+      if (typeof teacher === "object" && teacher?.pet === "hamster" && teacher?.petColor) return teacher.petColor;
+      return "golden";
+    }
+    function mountInlineWheelHamster() {
+      const inlineCanvas = document.getElementById("wheelCanvas");
+      if (inlineCanvas && !inlineCanvas.parentElement.classList.contains("cd-wheel-hub-wrap")) {
+        const wrap = document.createElement("div");
+        wrap.className = "cd-wheel-hub-wrap";
+        inlineCanvas.parentNode.insertBefore(wrap, inlineCanvas);
+        wrap.appendChild(inlineCanvas);
+        const hub = document.createElement("div");
+        hub.className = "cd-hamster-hub";
+        hub.id = "inlineHamsterHub";
+        hub.title = tx("hamsterTip");
+        hub.onclick = () => openSpinOverlay();
+        wrap.appendChild(hub);
+      }
+      const bigHub = document.getElementById("bigHamsterHub");
+      if (bigHub) {
+        bigHub.title = tx("hamsterTip");
+        bigHub.onclick = () => { if (!wheelSpinning) spinAgain(); };
+      }
+      paintWheelHamsters();
+    }
+    function paintWheelHamsters() {
+      const hubs = document.querySelectorAll(".cd-hamster-hub");
+      if (!hubs.length || typeof petSvg !== "function") return;
+      const now = Date.now();
+      let pose = "idle";
+      if (wheelSpinning) {
+        pose = "wheel";
+        const delta = Math.abs(wheelAngle - hmLastAngle);
+        hmLastAngle = wheelAngle;
+        if (delta > 0.004) hmFrame += Math.max(0.35, Math.min(2.0, delta * 14));
+        else hmFrame += 0.25;
+      } else if (now < hmCelebrateUntil) {
+        pose = "happy"; hmFrame += 0.25;
+      } else {
+        hmFrame += 0.12;
+      }
+      const svg = petSvg("hamster", getHamsterColorKey(), pose, Math.floor(hmFrame), 3);
+      hubs.forEach(h => {
+        h.classList.toggle("running", wheelSpinning);
+        if (h._lastSvg !== svg) { h.innerHTML = svg; h._lastSvg = svg; }
+      });
+    }
+    setInterval(paintWheelHamsters, 75);
+    const _origShowSpinResult = showSpinResult;
+    showSpinResult = function(picked) {
+      hmCelebrateUntil = Date.now() + 2600;
+      paintWheelHamsters();
+      return _origShowSpinResult(picked);
+    };
+
+    /* --- 5. GUIDED STEP-BY-STEP TOOL WIZARD FOR EVERY TOOL IN "HERRAMIENTAS" --- */
+    let twStep = 1;
+    let twTotal = 2;
+    let twSaveStudent = "";
+
+    function getToolWizardSteps(toolId) {
+      const isEn = state.lang === "en";
+      if (toolId === "ducks") {
+        return [
+          { label: isEn ? "Racers" : "Participantes", title: isEn ? "Step 1 · Add the Duck Racers" : "Paso 1 · ¿Quiénes van a correr?", sub: isEn ? "Type one name per line (at least 2), load a group folder, or insert sample names." : "Escribe un nombre por línea (mínimo 2), carga uno de tus grupos o inserta un ejemplo." },
+          { label: isEn ? "Duration" : "Duración", title: isEn ? "Step 2 · Race Duration & Costumes" : "Paso 2 · Duración de la carrera y disfraces", sub: isEn ? "Pick how many seconds the race will last before launching!" : "Elige cuántos segundos durará la emoción antes de cruzar la meta." }
+        ];
+      }
+      if (toolId === "picker") {
+        return [
+          { label: isEn ? "Names" : "Nombres", title: isEn ? "Step 1 · Student List" : "Paso 1 · Lista de participantes", sub: isEn ? "Enter one student per line or load an existing group." : "Escribe un nombre por línea o carga la lista de un grupo en un clic." },
+          { label: isEn ? "Rules" : "Opciones", title: isEn ? "Step 2 · Repeat Rule" : "Paso 2 · ¿Evitar nombres repetidos?", sub: isEn ? "Choose if picked students should be removed automatically until everyone participates." : "Elige si quieres quitar automáticamente a quien ya salió para que todos participen." }
+        ];
+      }
+      if (toolId === "wheel") {
+        return [
+          { label: isEn ? "Options" : "Opciones", title: isEn ? "Step 1 · Wheel Slices" : "Paso 1 · ¿Qué opciones tendrá la ruleta?", sub: isEn ? "Write speaking questions, vocabulary words, or student names (one per line)." : "Escribe preguntas de conversación, verbos, retos o nombres (uno por línea)." },
+          { label: isEn ? "Mode" : "Modo", title: isEn ? "Step 2 · Wheel Game Mode" : "Paso 2 · Elige cómo funcionará el giro", sub: isEn ? "Pick a winner right away, or eliminate options one by one until the last one standing!" : "Puedes celebrar al ganador directo o ir descalificando opciones hasta que quede una." }
+        ];
+      }
+      if (toolId === "wordsearch") {
+        return [
+          { label: isEn ? "Words" : "Palabras", title: isEn ? "Step 1 · Words & Optional Clues" : "Paso 1 · Palabras a esconder", sub: isEn ? "One word per line. Add an optional clue with | (e.g. waitress | server)." : "Una palabra por línea. Puedes agregar pista opcional con | (ej. waitress | mesera)." },
+          { label: isEn ? "Level" : "Dificultad", title: isEn ? "Step 2 · Directions & Difficulty" : "Paso 2 · Nivel y direcciones", sub: isEn ? "Choose how words are hidden inside the coordinate grid." : "Elige en qué direcciones se esconderán las palabras en la cuadrícula." },
+          { label: isEn ? "Launch" : "Iniciar", title: isEn ? "Step 3 · Play Now or Save to Folder" : "Paso 3 · ¿Jugar ahora o guardar también en carpeta?", sub: isEn ? "Launch immediately on full screen, or optionally save a copy in a student's folder." : "Iníciala limpia a pantalla completa, o deja opcionalmente el nombre de un estudiante para guardarla." }
+        ];
+      }
+      if (toolId === "baamboozle") {
+        return [
+          { label: isEn ? "Teams" : "Equipos", title: isEn ? "Step 1 · Set Up Teams or Players" : "Paso 1 · Configura los equipos o jugadores", sub: isEn ? "Name your teams (or Student vs. Teacher for 1:1 lessons)." : "Ponle nombre a los equipos (o escribe Estudiante vs Profesor para clases 1:1)." },
+          { label: isEn ? "Prompts" : "Preguntas", title: isEn ? "Step 2 · Questions & Answers (Private)" : "Paso 2 · Escribe tus preguntas en privado", sub: isEn ? "One per line using Question | Answer. Students won't see answers until you reveal them." : "Una por línea usando Pregunta | Respuesta. Las respuestas quedan ocultas al compartir pantalla." },
+          { label: isEn ? "Surprises" : "Sorpresas", title: isEn ? "Step 3 · Surprise Tiles" : "Paso 3 · Casillas sorpresa", sub: isEn ? "Add automatic +25 bonus, steal points, and -15 bomb tiles to keep everyone excited!" : "Mezcla casillas sorpresa (+25 pts, robar al líder o bomba -15) para máxima emoción." }
+        ];
+      }
+      if (toolId === "coin") {
+        return [
+          { label: isEn ? "Sides" : "Lados", title: isEn ? "Step 1 · Custom Coin Sides" : "Paso 1 · Personaliza Cara y Corona", sub: isEn ? "Leave blank for Heads/Tails, or type two teams/decisions." : "Déjalo vacío para Cara/Corona clásico, o escribe dos opciones/equipos para decidir." }
+        ];
+      }
+      // rps & ttt
+      return [
+        { label: isEn ? "Players" : "Jugadores", title: isEn ? "Step 1 · Players & Game Mode" : "Paso 1 · Jugadores y modo de juego", sub: isEn ? "Choose who is playing and how moves will be entered." : "Elige quiénes juegan y cómo participarán en la videollamada." },
+        { label: isEn ? "Challenges" : "Retos", title: isEn ? "Step 2 · Match Length & Loser Challenges" : "Paso 2 · Rondas y retos para quien pierda", sub: isEn ? "Set the number of rounds and speaking challenges for the loser." : "Define al mejor de cuántas rondas juegan y los retos orales al terminar." }
+      ];
+    }
+
+    function insertToolSample(toolId) {
+      const isEn = state.lang === "en";
+      if (toolId === "ducks" || toolId === "picker") {
+        const sample = "Sofía
+Mateo
+Valentina
+ Sebastián
+Camila".replace(" Sebastián", "Sebastián");
+        if (toolId === "ducks") state.tools.duckText = sample;
+        else { state.tools.namesText = sample; removedNames = []; }
+      } else if (toolId === "wheel") {
+        state.tools.wheelText = isEn
+          ? "Describe your last trip
+What would you do with $1M?
+3 irregular verbs in past
+Ask the teacher a question
+Favorite movie & why"
+          : "Describe tu último viaje
+¿Qué harías con $1 millón?
+3 verbos en pasado
+Hazle una pregunta al profe
+Tu película favorita y por qué";
+        wheelRemoved = []; wheelPending = null;
+      } else if (toolId === "wordsearch") {
+        state.tools.wsText = "appetizer | entrada
+waitress | mesera
+dessert | postre
+napkin | servilleta
+check | la cuenta
+order | pedir";
+      } else if (toolId === "baamboozle") {
+        state.tools.baamText = isEn
+          ? "Past tense of 'buy' | bought
+Fix: She go to work every day | She goes to work every day
+Opposite of 'expensive' | cheap / affordable
+Make a sentence with 'although' | Open answer
+Synonym of 'happy' | glad / joyful
+Past participle of 'write' | written"
+          : "Pasado de 'buy' | bought
+Corrige: She go to school | She goes to school
+Opuesto de 'expensive' | cheap
+Oración usando 'although' | Respuesta libre
+Pasado participio de 'write' | written
+Traduce: Fecha límite | Deadline";
+      }
+      saveState();
+      Sound.pop();
+      renderToolWizardStep();
+    }
+
+    function openToolWizardModal(startStep = 1) {
+      if (!activeTool || activeTool === "dice") return;
+      const steps = getToolWizardSteps(activeTool);
+      twTotal = steps.length;
+      twStep = Math.max(1, Math.min(twTotal, startStep));
+      twSaveStudent = "";
+      const [ico, col, key] = TOOL_META[activeTool] || ["sparkles", "#2563eb", "navTools"];
+      document.getElementById("twIconBadge").innerHTML = `<span class="sq-ico" style="--c:${col}; width:32px; height:32px; border-radius:9px;">${ic(ico)}</span>`;
+      document.getElementById("twModalTitle").textContent = t(key);
+      document.getElementById("twHowBtn").innerHTML = `${ic("bulb")}<span>${tx("howToUse")}</span>`;
+      renderToolWizardStep();
+      document.getElementById("toolWizardModal").classList.add("open");
+    }
+
+    function closeToolWizard() {
+      document.getElementById("toolWizardModal").classList.remove("open");
+      if (currentView === "tools" && activeTool) renderToolStage();
+    }
+
+    function moveToolWizard(delta) {
+      if (delta > 0) {
+        if (activeTool === "ducks" && twStep === 1 && duckNames().length < 2) {
+          alert(t("needTwoDucks")); return;
+        }
+        if (activeTool === "wordsearch" && twStep === 1 && parseWsWords().length < 1) {
+          alert(t("wsNeedWords")); return;
+        }
+        if (activeTool === "baamboozle" && twStep === 2 && linesOf(state.tools.baamText).length < 1) {
+          alert(t("addOne")); return;
+        }
+      }
+      twStep = Math.max(1, Math.min(twTotal, twStep + delta));
+      renderToolWizardStep();
+    }
+
+    function renderToolWizardStep() {
+      const steps = getToolWizardSteps(activeTool);
+      const cur = steps[twStep - 1];
+      const bar = document.getElementById("twStepsBar");
+      bar.innerHTML = twTotal > 1 ? `
+        <div class="wz-steps" style="--wz-cols:${twTotal};">
+          ${steps.map((st, idx) => {
+            const n = idx + 1;
+            const cls = n === twStep ? "active" : (n < twStep ? "done" : "");
+            return `<button type="button" class="wz-step ${cls}" onclick="twStep=${n}; renderToolWizardStep();"><i>${n < twStep ? "✓" : n}</i><span>${escapeHtml(st.label)}</span></button>`;
+          }).join("")}
+        </div>` : "";
+
+      const body = document.getElementById("twStepBody");
+      const sampleBtn = ["ducks", "picker", "wheel", "wordsearch", "baamboozle"].includes(activeTool) && ((activeTool !== "baamboozle" && twStep === 1) || (activeTool === "baamboozle" && twStep === 2))
+        ? `<button type="button" class="cd-subtle-pill" onclick="insertToolSample('${activeTool}')">${tx("wzInsertSample")}</button>`
+        : "";
+
+      let content = `
+        <div class="wz-banner">
+          <div class="wz-sample-row">
+            <div><h4>${escapeHtml(cur.title)}</h4><p>${escapeHtml(cur.sub)}</p></div>
+            ${sampleBtn}
+          </div>
+        </div>`;
+
+      if (activeTool === "ducks") {
+        if (twStep === 1) {
+          content += `
+            ${groupLoaderHtml()}
+            <textarea rows="7" placeholder="Ana&#10;Carlos&#10;Lucía&#10;Mateo" oninput="state.tools.duckText=this.value; saveState(); document.getElementById('twDuckCnt').textContent=duckNames().length;">${escapeHtml(state.tools.duckText)}</textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <span class="muted"><b id="twDuckCnt">${duckNames().length}</b> ${t("racersLeft")}</span>
+              ${namesList().length ? `<button type="button" class="btn btn-sm" onclick="state.tools.duckText=state.tools.namesText; saveState(); renderToolWizardStep();">${il("users", t("duckUseStudents"))}</button>` : ""}
+            </div>`;
+        } else {
+          const d = state.tools.duckDuration;
+          content += `
+            <label class="form-label">${t("duckDuration")}</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+              ${[10, 15, 20, 30, 45, 60].map(sec => `
+                <button type="button" class="opt-chip ${d === sec ? "active" : ""}" onclick="state.tools.duckDuration=${sec}; saveState(); renderToolWizardStep();">${ic("timer")} ${formatDuration(sec)}</button>
+              `).join("")}
+            </div>
+            <button type="button" class="btn btn-sm" onclick="randomizeDuckSkins(); Sound.quack();">${il("shuffle", t("duckShuffleSkins"))}</button>`;
+        }
+      } else if (activeTool === "picker") {
+        if (twStep === 1) {
+          content += `
+            ${groupLoaderHtml()}
+            <textarea rows="7" placeholder="Ana&#10;Carlos&#10;Lucía&#10;Mateo" oninput="state.tools.namesText=this.value; removedNames=[]; saveState();">${escapeHtml(state.tools.namesText)}</textarea>`;
+        } else {
+          content += `
+            <label class="check-row" style="padding:12px; background:var(--ctl); border-radius:14px;">
+              <input type="checkbox" ${state.tools.pickerAutoRemove ? "checked" : ""} onchange="state.tools.pickerAutoRemove=this.checked; saveState();" />
+              <span><strong>${t("autoRemovePick")}</strong></span>
+            </label>`;
+        }
+      } else if (activeTool === "wheel") {
+        if (twStep === 1) {
+          content += `
+            <textarea rows="7" placeholder="Pregunta 1&#10;+10 Puntos&#10;Comodín" oninput="state.tools.wheelText=this.value; wheelRemoved=[]; wheelPending=null; saveState();">${escapeHtml(state.tools.wheelText)}</textarea>`;
+        } else {
+          const mode = state.tools.wheelMode;
+          content += `
+            <div class="mode-toggle">
+              <button type="button" class="mode-opt ${mode === "winner" ? "active" : ""}" onclick="state.tools.wheelMode='winner'; saveState(); renderToolWizardStep();">${ic("trophy")}<span><strong>${t("modeWinner")}</strong><small>${t("modeWinnerDesc")}</small></span></button>
+              <button type="button" class="mode-opt ${mode === "eliminate" ? "active" : ""}" onclick="state.tools.wheelMode='eliminate'; saveState(); renderToolWizardStep();">${ic("ban")}<span><strong>${t("modeOut")}</strong><small>${t("modeOutDesc")}</small></span></button>
+            </div>
+            ${mode === "winner" ? `
+              <label class="check-row" style="margin-top:12px;">
+                <input type="checkbox" ${state.tools.wheelAutoRemove ? "checked" : ""} onchange="state.tools.wheelAutoRemove=this.checked; saveState();" />
+                ${t("autoRemoveWheel")}
+              </label>` : ""}`;
+        }
+      } else if (activeTool === "wordsearch") {
+        if (twStep === 1) {
+          content += `
+            <textarea rows="8" placeholder="appetizer | entrada&#10;waitress | mesera&#10;dessert | postre" oninput="state.tools.wsText=this.value; saveState();">${escapeHtml(state.tools.wsText)}</textarea>`;
+        } else if (twStep === 2) {
+          const d = state.tools.wsDifficulty;
+          content += `
+            <div class="diff-pills full" style="margin-bottom:10px;">
+              ${["easy", "medium", "hard"].map(lvl => `
+                <button type="button" class="diff-btn lvl-${lvl} ${d === lvl ? "active " + lvl : ""}" onclick="state.tools.wsDifficulty='${lvl}'; saveState(); renderToolWizardStep();">${t(lvl)}</button>
+              `).join("")}
+            </div>
+            <p class="muted">${t("wsDir_" + d)}</p>`;
+        } else {
+          content += `
+            <label class="form-label">${t("wsSaveFor")} (${state.lang === "en" ? "Optional" : "Opcional"})</label>
+            <input type="text" list="twWsStuList" value="${escapeAttr(twSaveStudent)}" placeholder="${escapeAttr(state.lang === "en" ? "Leave blank to just play now, or pick a student..." : "Déjalo vacío para jugar rápido, o elige un estudiante para guardarla...")}" oninput="twSaveStudent=this.value" />
+            <datalist id="twWsStuList">${allStudents().map(s => `<option value="${escapeAttr(s)}">`).join("")}</datalist>
+            <div class="wz-stu-chips">
+              ${allStudents().map(s => `<button type="button" class="opt-chip ${twSaveStudent === s ? "active" : ""}" onclick="twSaveStudent=${jsArg(s)}; renderToolWizardStep();">${avatarHtml(s, "xs")}<span>${escapeHtml(s)}</span></button>`).join("")}
+            </div>`;
+        }
+      } else if (activeTool === "baamboozle") {
+        if (twStep === 1) {
+          const teams = state.tools.baamTeams;
+          content += `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+              ${teams.map((tm, i) => `
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="text" value="${escapeAttr(tm.name)}" placeholder="${escapeAttr(`${t("team")} ${i + 1}`)}" oninput="state.tools.baamTeams[${i}].name=this.value; saveState();" />
+                  ${teams.length > 2 ? `<button type="button" class="btn btn-sm icon-only" onclick="state.tools.baamTeams.splice(${i},1); saveState(); renderToolWizardStep();">✕</button>` : ""}
+                </div>
+              `).join("")}
+            </div>
+            ${teams.length < 6 ? `<button type="button" class="btn btn-sm" onclick="state.tools.baamTeams.push({name:'',score:0}); saveState(); renderToolWizardStep();">${t("addTeam")}</button>` : ""}`;
+        } else if (twStep === 2) {
+          content += `
+            <textarea rows="8" placeholder="Pasado de 'buy' | bought&#10;Corrige: She go to school | She goes to school" oninput="state.tools.baamText=this.value; saveState();">${escapeHtml(state.tools.baamText)}</textarea>`;
+        } else {
+          content += `
+            <label class="check-row" style="padding:14px; background:var(--ctl); border-radius:14px;">
+              <input type="checkbox" ${state.tools.baamSpecials ? "checked" : ""} onchange="state.tools.baamSpecials=this.checked; saveState();" />
+              <span><strong>${t("baamSpecials")}</strong></span>
+            </label>`;
+        }
+      } else if (activeTool === "coin") {
+        content += `
+          <label class="form-label">${ic("smile")} ${t("heads")}</label>
+          <input type="text" maxlength="24" value="${escapeAttr(state.tools.coinLabels[0])}" placeholder="${escapeAttr(t("heads"))}" oninput="state.tools.coinLabels[0]=this.value; saveState();" style="margin-bottom:10px;" />
+          <label class="form-label">${ic("crown")} ${t("tails")}</label>
+          <input type="text" maxlength="24" value="${escapeAttr(state.tools.coinLabels[1])}" placeholder="${escapeAttr(t("tails"))}" oninput="state.tools.coinLabels[1]=this.value; saveState();" />`;
+      } else if (activeTool === "rps" || activeTool === "ttt") {
+        const cfg = activeTool === "rps" ? state.tools.rps : state.tools.ttt;
+        const path = activeTool === "rps" ? "state.tools.rps" : "state.tools.ttt";
+        if (twStep === 1) {
+          content += playersHtml(cfg, path) + modeHtml(cfg, path, "renderToolWizardStep();");
+        } else {
+          content += bestOfHtml(cfg, path) + retosSettingsHtml();
+        }
+      }
+
+      body.innerHTML = content;
+
+      document.getElementById("twPrevBtn").style.display = twStep === 1 ? "none" : "inline-flex";
+      document.getElementById("twPrevBtn").textContent = tx("wzBack");
+      document.getElementById("twCancelBtn").textContent = t("cancel");
+      document.getElementById("twNextBtn").style.display = twStep < twTotal ? "inline-flex" : "none";
+      document.getElementById("twNextBtn").textContent = tx("wzNext");
+      document.getElementById("twFinishBtn").style.display = twStep === twTotal ? "inline-flex" : "none";
+      document.getElementById("twFinishBtn").textContent = tx("twStartNow");
+    }
+
+    function finishToolWizard() {
+      if (activeTool === "ducks") {
+        if (duckNames().length < 2) { alert(t("needTwoDucks")); return; }
+        document.getElementById("toolWizardModal").classList.remove("open");
+        renderToolStage();
+        setTimeout(() => startDuckRace(), 120);
+        return;
+      }
+      if (activeTool === "picker") {
+        if (!namesList().length) { alert(t("addOne")); return; }
+        document.getElementById("toolWizardModal").classList.remove("open");
+        renderToolStage();
+        setTimeout(() => pickRandomStudent(), 120);
+        return;
+      }
+      if (activeTool === "wheel") {
+        document.getElementById("toolWizardModal").classList.remove("open");
+        renderToolStage();
+        setTimeout(() => openSpinOverlay(), 140);
+        return;
+      }
+      if (activeTool === "wordsearch") {
+        const items = parseWsWords();
+        if (!items.length) { alert(t("wsNeedWords")); return; }
+        document.getElementById("toolWizardModal").classList.remove("open");
+        if (twSaveStudent.trim()) {
+          const student = twSaveStudent.trim();
+          const deck = { id: newId(), student, title: t("tWordsearch"), type: "wordsearch", items };
+          state.decks.push(deck);
+          state.activeDeckId = deck.id;
+          saveState();
+          resetPlayRuntime();
+          setView("activities");
+          renderAll();
+          return;
+        }
+        toolWs = { gen: generateWordSearch(items, state.tools.wsDifficulty), found: new Map(), start: null, hover: null, showSol: false, hint: null };
+        renderToolStage();
+        return;
+      }
+      if (activeTool === "baamboozle") {
+        if (!linesOf(state.tools.baamText).length) { alert(t("addOne")); return; }
+        document.getElementById("toolWizardModal").classList.remove("open");
+        buildBaamBoard();
+        return;
+      }
+      document.getElementById("toolWizardModal").classList.remove("open");
+      if (activeTool === "rps") resetRpsMatch();
+      if (activeTool === "ttt") resetTttMatch();
+      renderToolStage();
+    }
+
+    /* --- 6. CLEAN TOOL STAGE + PROMINENT "INICIAR ACTIVIDAD (PASO A PASO)" HERO --- */
+    // Upgrade empty states of Duck Race, Name Picker, Word Search, and Challenge Board so there is ALWAYS an obvious "Iniciar Actividad" CTA!
+    const _origRenderDuckRoster = renderDuckRoster;
+    renderDuckRoster = function() {
+      _origRenderDuckRoster();
+      const el = document.getElementById("duckRoster");
+      if (!el) return;
+      if (duckNames().length < 2) {
+        el.innerHTML = `
+          <div class="cd-tool-empty-hero" style="grid-column:1/-1;">
+            ${duckSvg([0, 0], 92, 76)}
+            <h3>${t("raceTitle")}</h3>
+            <p>${tx("emptyDuckSub")}</p>
+            <button type="button" class="btn btn-primary cd-start-guided-cta" onclick="openToolWizardModal(1)">
+              ${ic("play")}<span>${tx("startGuidedHeroBtn")}</span>
+            </button>
+          </div>`;
+      }
+    };
+
+    const _origStartDuckRace = startDuckRace;
+    startDuckRace = function() {
+      if (duckNames().length < 2) { openToolWizardModal(1); return; }
+      _origStartDuckRace();
+    };
+
+    const _origRenderBaam = renderBaam;
+    renderBaam = function(stage) {
+      if (!state.tools.baamCards.length || baamEditing) {
+        baamEditing = false;
+        if (!state.tools.baamCards.length) {
+          stage.innerHTML = `
+            <div class="card">
+              <div class="cd-tool-empty-hero">
+                <span class="sq-ico lg" style="--c:#7c3aed; width:64px; height:64px; border-radius:18px;">${ic("zap")}</span>
+                <h3>${t("tabBaam")}</h3>
+                <p>${tx("emptyBaamSub")}</p>
+                <button type="button" class="btn btn-primary cd-start-guided-cta" onclick="openToolWizardModal(1)">
+                  ${ic("play")}<span>${tx("startGuidedHeroBtn")}</span>
+                </button>
+              </div>
+            </div>`;
+          return;
+        }
+      }
+      _origRenderBaam(stage);
+      // Redirect the board's "Editar preguntas" button to our clean 3-step guided wizard
+      stage.querySelectorAll("button[onclick*='baamEditing=true']").forEach(btn => {
+        btn.onclick = (e) => { e.preventDefault(); openToolWizardModal(2); };
+      });
+    };
+
+    const _origRenderToolStage = renderToolStage;
+    renderToolStage = function() {
+      if (activeTool === "wordsearch" && !toolWs && parseWsWords().length >= 1) {
+        toolWs = { gen: generateWordSearch(parseWsWords(), state.tools.wsDifficulty), found: new Map(), start: null, hover: null, showSol: false, hint: null };
+      }
+
+      _origRenderToolStage();
+
+      const view = document.getElementById("toolsView");
+      if (!activeTool) {
+        view.classList.remove("tool-clean-stage");
+        return;
+      }
+
+      const settingsCard = document.querySelector("#toolStage .tool-grid > .card:first-child");
+      const hasTwoCards = document.querySelectorAll("#toolStage .tool-grid > .card").length >= 2;
+      if (settingsCard && hasTwoCards) {
+        settingsCard.classList.add("cd-tool-settings-card");
+        view.classList.add("tool-clean-stage");
+      } else {
+        view.classList.remove("tool-clean-stage");
+      }
+
+      // Enhance empty state for Name Picker & Word Search with prominent "Iniciar Actividad (Paso a paso)" button
+      if (activeTool === "picker" && !namesList().length) {
+        const mainCard = document.querySelector("#toolStage .tool-grid > .card:last-child");
+        if (mainCard) {
+          mainCard.innerHTML = `
+            <div class="cd-tool-empty-hero">
+              <span class="sq-ico lg" style="--c:#dc2626; width:64px; height:64px; border-radius:18px;">${ic("users")}</span>
+              <h3>${t("tabPicker")}</h3>
+              <p>${tx("emptyPickerSub")}</p>
+              <button type="button" class="btn btn-primary cd-start-guided-cta" onclick="openToolWizardModal(1)">
+                ${ic("play")}<span>${tx("startGuidedHeroBtn")}</span>
+              </button>
+            </div>`;
+        }
+      } else if (activeTool === "wordsearch" && !toolWs) {
+        const mainCard = document.querySelector("#toolStage .tool-grid > .card:last-child");
+        if (mainCard) {
+          mainCard.innerHTML = `
+            <div class="cd-tool-empty-hero">
+              <span class="sq-ico lg" style="--c:#c026d3; width:64px; height:64px; border-radius:18px;">${ic("search")}</span>
+              <h3>${t("tWordsearch")}</h3>
+              <p>${tx("emptyWsSub")}</p>
+              <button type="button" class="btn btn-primary cd-start-guided-cta" onclick="openToolWizardModal(1)">
+                ${ic("play")}<span>${tx("startGuidedHeroBtn")}</span>
+              </button>
+            </div>`;
+        }
+      }
+
+      // Inject Guided Setup + How to Use + Sound + "+ Crear Actividad" into #toolBar
+      const bar = document.getElementById("toolBar");
+      if (bar) {
+        const switcher = bar.querySelector(".tl-switch");
+        const actionsWrap = document.createElement("div");
+        actionsWrap.style.cssText = "display:flex; align-items:center; gap:6px; flex-wrap:wrap;";
+        let btns = "";
+        if (activeTool !== "dice") {
+          btns += `<button class="cd-subtle-pill solid cd-hide-in-live" onclick="openToolWizardModal(1)">${ic("sparkles")}<span>${tx("editToolCfg")}</span></button>`;
+        }
+        btns += `<button class="cd-subtle-pill" onclick="openWikiModal('${activeTool}')">${ic("bulb")}<span>${tx("howToUse")}</span></button>`;
+        btns += `<button class="cd-subtle-pill neutral cd-hide-in-live" onclick="openActivityModal('unjumble')">${ic("plus")}<span>${tx("createStudentActBtn").replace(/^\+\s*/, "")}</span></button>`;
+        btns += `<button class="cd-subtle-pill neutral cd-hide-in-live" onclick="document.getElementById('soundBar').classList.toggle('sound-pop-open')" ${tipAttr(tx("soundCfg"))}>${ic(state.sound.on ? "volume" : "volumeOff")}</button>`;
+        actionsWrap.innerHTML = btns;
+        if (switcher) bar.insertBefore(actionsWrap, switcher);
+        else bar.appendChild(actionsWrap);
+      }
+
+      if (activeTool === "wheel") {
+        setTimeout(() => { drawWheel(); mountInlineWheelHamster(); }, 15);
+      }
+    };
+
+    /* Inject subtle "How to use in class?" button into every Student Activity toolbar */
+    const _origRenderActivityStage = renderActivityStage;
+    renderActivityStage = function() {
+      _origRenderActivityStage();
+      const deck = activeDeck();
+      if (!deck || activityHome) return;
+      const toolbar = document.querySelector("#activityStage .pg-toolbar");
+      const toolsBox = toolbar?.querySelector(".pg-tools");
+      if (toolbar && !toolbar.querySelector(".cd-act-howto")) {
+        const btn = document.createElement("button");
+        btn.className = "cd-subtle-pill cd-act-howto";
+        btn.innerHTML = `${ic("bulb")}<span>${tx("howToUse")}</span>`;
+        btn.onclick = () => openWikiModal(deck.type);
+        if (toolsBox) toolbar.insertBefore(btn, toolsBox);
+        else toolbar.appendChild(btn);
+      }
+    };
+
+    /* Always show a clear "+ Crear Actividad" CTA inside the Sidebar when there are 0 folders/activities */
+    const _origRenderSidebar = renderSidebar;
+    renderSidebar = function() {
+      _origRenderSidebar();
+      const container = document.getElementById("foldersContainer");
+      if (container && !allStudents().length) {
+        container.innerHTML = `
+          <p class="muted" style="margin-bottom:8px;">${t("noFolders")}</p>
+          <button type="button" class="btn btn-primary btn-sm cd-empty-side-cta cd-hide-in-live" onclick="openActivityModal('unjumble')">
+            ${ic("plus")}<span>${tx("startActivityBtn")}</span>
+          </button>`;
+      }
+    };
+
+    /* --- 7. 4-STEP GUIDED STUDENT ACTIVITY CREATION WIZARD --- */
+    let wzStep = 1;
+    const SAMPLE_DATA = {
+      unjumble: [
+        { target: "restaurant", hint: "Lugar para comer / Place to eat" },
+        { target: "schedule", hint: "Horario / Timetable" },
+        { target: "fluency", hint: "Fluidez al hablar" }
+      ],
+      sentence: [
+        { target: "Where did you go last weekend?", hint: "Pregunta en pasado simple" },
+        { target: "I have been learning Spanish for six months.", hint: "Present Perfect Continuous" }
+      ],
+      paragraph: [
+        { text: "Last Saturday I [went] to a local café, [ordered] a cappuccino, and [read] my favorite book.", hint: "Verbos en pasado", distractors: "go, ordering, reads" }
+      ],
+      vocab: [
+        { term: "To figure out", definition: "Resolver o entender algo tras pensarlo" },
+        { term: "Deadline", definition: "Fecha límite de entrega" },
+        { term: "Grateful", definition: "Agradecido / Thankful" }
+      ],
+      wordsearch: [
+        { target: "appetizer", hint: "entrada" },
+        { target: "waitress", hint: "mesera" },
+        { target: "dessert", hint: "postre" },
+        { target: "napkin", hint: "servilleta" },
+        { target: "check", hint: "la cuenta" }
+      ]
+    };
+    const TITLE_SUGGESTIONS = {
+      unjumble: ["Spelling: Restaurante y menú", "Vocabulario clave de la clase", "Palabras difíciles de deletrear"],
+      sentence: ["Preguntas en Pasado Simple", "Orden de palabras: Condicionales", "Rutina diaria y conectores"],
+      paragraph: ["Historia corta: Mi último viaje", "Correo profesional de negocios", "Conversación en el aeropuerto"],
+      vocab: ["Phrasal Verbs esenciales", "Expresiones idiomáticas", "Vocabulario de trabajo"],
+      wordsearch: ["Sopa de Letras: En el restaurante", "Verbos irregulares escondidos", "Vocabulario de viajes"]
+    };
+
+    function ensureWizardDOM() {
+      const modal = document.querySelector("#activityModal .modal");
+      if (!modal || modal.dataset.wizardReady === "1") return;
+      modal.dataset.wizardReady = "1";
+
+      const origGrid = document.getElementById("inpStudent")?.closest("div[style*='grid']");
+      const origTypeWrap = document.getElementById("inpType")?.parentElement;
+      const dynArea = document.getElementById("dynamicEditorArea");
+      const footer = document.getElementById("saveActivityBtn")?.parentElement;
+
+      if (origGrid) origGrid.style.display = "none";
+      if (origTypeWrap) origTypeWrap.style.display = "none";
+
+      const wzHeader = document.createElement("div");
+      wzHeader.id = "wzHeaderMount";
+      const wzPanels = document.createElement("div");
+      wzPanels.id = "wzPanelsMount";
+
+      modal.insertBefore(wzHeader, dynArea);
+      modal.insertBefore(wzPanels, dynArea);
+
+      if (footer) {
+        footer.style.justifyContent = "space-between";
+        footer.innerHTML = `
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn" id="wzPrevBtn" onclick="setWizardStep(wzStep - 1)"></button>
+            <button type="button" class="cd-subtle-pill" onclick="openWikiModal('wizard')">${ic("help")}<span>Wiki</span></button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" id="cancelModalBtn" onclick="closeActivityModal()"></button>
+            <button type="button" class="btn btn-primary" id="wzNextBtn" onclick="handleWizardNext()"></button>
+            <button type="button" class="btn btn-primary" id="saveActivityBtn" style="display:none;" onclick="saveActivityFromModal()"></button>
+          </div>
+        `;
+      }
+    }
+
+    function setWizardStep(step) {
+      wzStep = Math.max(1, Math.min(4, step));
+      renderWizardUI();
+    }
+
+    function handleWizardNext() {
+      if (wzStep === 1) {
+        const stuIn = document.getElementById("inpStudent");
+        if (!stuIn.value.trim()) stuIn.value = state.focusedStudent || "General";
+      } else if (wzStep === 3) {
+        const titleIn = document.getElementById("inpTitle");
+        if (!titleIn.value.trim()) {
+          const tp = document.getElementById("inpType").value;
+          titleIn.value = t(TYPE_LABELS[tp] || "modalNew");
+        }
+      }
+      if (wzStep < 4) setWizardStep(wzStep + 1);
+    }
+
+    function insertWizardSample() {
+      const tp = document.getElementById("inpType").value;
+      const sample = SAMPLE_DATA[tp] || SAMPLE_DATA.unjumble;
+      draftRows = sample.map(x => ({ ...newRow(), ...structuredClone(x) }));
+      renderEditorRows();
+      Sound.pop();
+    }
+
+    function pickWizardStudent(name) {
+      document.getElementById("inpStudent").value = name;
+      renderWizardUI();
+    }
+
+    function pickWizardType(tp) {
+      const sel = document.getElementById("inpType");
+      if (sel.value !== tp) {
+        sel.value = tp;
+        draftRows = tp === "paragraph" ? [newRow()] : [newRow(), newRow(), newRow()];
+        renderEditorRows();
+      }
+      renderWizardUI();
+    }
+
+    function pickWizardTitleSuggestion(txt) {
+      document.getElementById("inpTitle").value = txt;
+      renderWizardUI();
+    }
+
+    function renderWizardUI() {
+      ensureWizardDOM();
+      const headMount = document.getElementById("wzHeaderMount");
+      const panelsMount = document.getElementById("wzPanelsMount");
+      const dynArea = document.getElementById("dynamicEditorArea");
+      if (!headMount || !panelsMount || !dynArea) return;
+
+      const stepsLabels = [tx("wzStep1"), tx("wzStep2"), tx("wzStep3"), tx("wzStep4")];
+      headMount.innerHTML = `
+        <div class="wz-steps" style="--wz-cols:4;">
+          ${stepsLabels.map((lbl, idx) => {
+            const n = idx + 1;
+            const cls = n === wzStep ? "active" : (n < wzStep ? "done" : "");
+            return `<button type="button" class="wz-step ${cls}" onclick="setWizardStep(${n})"><i>${n < wzStep ? "✓" : n}</i><span>${escapeHtml(lbl)}</span></button>`;
+          }).join("")}
+        </div>
+      `;
+
+      const curStu = document.getElementById("inpStudent").value;
+      const curType = document.getElementById("inpType").value;
+      const curTitle = document.getElementById("inpTitle").value;
+      const students = allStudents();
+
+      if (wzStep === 1) {
+        dynArea.style.display = "none";
+        panelsMount.innerHTML = `
+          <div class="wz-banner"><h4>${tx("wzS1Title")}</h4><p>${tx("wzS1Sub")}</p></div>
+          <label class="form-label">${t("lblStudent")}</label>
+          <input type="text" id="wzStuMirror" value="${escapeAttr(curStu)}" placeholder="${escapeAttr(t("phStudent"))}"
+            oninput="document.getElementById('inpStudent').value=this.value"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); handleWizardNext();}" />
+          ${students.length ? `
+            <div class="wz-stu-chips">
+              ${students.map(s => `
+                <button type="button" class="opt-chip ${curStu === s ? "active" : ""}" onclick="pickWizardStudent(${jsArg(s)})">
+                  ${avatarHtml(s, "xs")}<span>${escapeHtml(s)}</span>
+                </button>`).join("")}
+            </div>` : ""}
+        `;
+        setTimeout(() => document.getElementById("wzStuMirror")?.focus(), 20);
+      } else if (wzStep === 2) {
+        dynArea.style.display = "none";
+        panelsMount.innerHTML = `
+          <div class="wz-banner"><h4>${tx("wzS2Title")}</h4><p>${tx("wzS2Sub")}</p></div>
+          <div class="wz-type-grid">
+            ${Object.keys(TYPE_ICONS).map(tp => `
+              <button type="button" class="wz-type-opt ${curType === tp ? "on" : ""}" onclick="pickWizardType('${tp}')">
+                ${typeBadge(tp, "lg")}
+                <span>
+                  <strong>${escapeHtml(t(TYPE_LABELS[tp]))}</strong>
+                  <small>${escapeHtml(t(TYPE_LABELS[tp] + "Desc"))}</small>
+                </span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (wzStep === 3) {
+        dynArea.style.display = "none";
+        const sugs = TITLE_SUGGESTIONS[curType] || [];
+        panelsMount.innerHTML = `
+          <div class="wz-banner"><h4>${tx("wzS3Title")}</h4><p>${tx("wzS3Sub")}</p></div>
+          <label class="form-label">${t("lblTitle")}</label>
+          <input type="text" id="wzTitleMirror" value="${escapeAttr(curTitle)}" placeholder="${escapeAttr(t("phTitle"))}"
+            oninput="document.getElementById('inpTitle').value=this.value"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); handleWizardNext();}" />
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+            ${sugs.map(sg => `<button type="button" class="btn btn-sm" onclick="pickWizardTitleSuggestion(${jsArg(sg)})">+ ${escapeHtml(sg)}</button>`).join("")}
+          </div>
+        `;
+        setTimeout(() => document.getElementById("wzTitleMirror")?.focus(), 20);
+      } else {
+        panelsMount.innerHTML = `
+          <div class="wz-banner">
+            <div class="wz-sample-row">
+              <div>
+                <h4>${tx("wzS4Title")}</h4>
+                <p>${escapeHtml(curStu || "General")} · <strong>${escapeHtml(curTitle || t(TYPE_LABELS[curType]))}</strong></p>
+              </div>
+              <button type="button" class="cd-subtle-pill" onclick="insertWizardSample()">${tx("wzInsertSample")}</button>
+            </div>
+          </div>
+        `;
+        dynArea.style.display = "block";
+      }
+
+      const prevBtn = document.getElementById("wzPrevBtn");
+      const nextBtn = document.getElementById("wzNextBtn");
+      const saveBtn = document.getElementById("saveActivityBtn");
+      const cancelBtn = document.getElementById("cancelModalBtn");
+      if (prevBtn) { prevBtn.style.display = wzStep === 1 ? "none" : "inline-flex"; prevBtn.textContent = tx("wzBack"); }
+      if (cancelBtn) cancelBtn.textContent = t("cancel");
+      if (nextBtn) { nextBtn.style.display = wzStep < 4 ? "inline-flex" : "none"; nextBtn.textContent = tx("wzNext"); }
+      if (saveBtn) { saveBtn.style.display = wzStep === 4 ? "inline-flex" : "none"; saveBtn.textContent = tx("twStartNow"); }
+    }
+
+    const _origOpenActivityModal = openActivityModal;
+    openActivityModal = function(presetType = "unjumble", deckId = null) {
+      _origOpenActivityModal(presetType, deckId);
+      wzStep = deckId ? 4 : 1;
+      renderWizardUI();
+    };
+
+    const _origNewActivityFor = newActivityFor;
+    newActivityFor = function(student, type = "unjumble") {
+      _origNewActivityFor(student, type);
+      document.getElementById("inpStudent").value = student;
+      wzStep = 2;
+      renderWizardUI();
+    };
+
+    const _origSaveActivityFromModal = saveActivityFromModal;
+    saveActivityFromModal = function() {
+      activityHome = false;
+      _origSaveActivityFromModal();
+    };
+
+    document.getElementById("newActivityBtn").onclick = () => openActivityModal("unjumble");
+
+    /* --- 8. LIVE CLASS CLEAN MODE, FLOATING TIMER & ALWAYS-VISIBLE "+ CREAR ACTIVIDAD" --- */
+    function toggleLiveClassMode() {
+      const on = document.body.classList.toggle("cd-live-class");
+      const btn = document.getElementById("cdLiveModeBtn");
+      if (btn) btn.classList.toggle("live-on", on);
+      Sound.tick(0.8);
+    }
+
+    let qtSec = 60, qtLeft = 60, qtInt = null;
+    function paintQt() {
+      const m = String(Math.floor(qtLeft / 60)).padStart(2, "0");
+      const s = String(qtLeft % 60).padStart(2, "0");
+      document.getElementById("qtDisplay").textContent = `${m}:${s}`;
+      document.getElementById("cdQuickTimer").classList.toggle("urgent", qtLeft > 0 && qtLeft <= 10);
+      document.getElementById("qtToggleBtn").textContent = qtInt ? "⏸" : "▶";
+    }
+    function openQuickTimer() { document.getElementById("cdQuickTimer").classList.toggle("open"); paintQt(); }
+    function closeQuickTimer() { clearInterval(qtInt); qtInt = null; document.getElementById("cdQuickTimer").classList.remove("open"); }
+    function setQuickTimer(sec) { clearInterval(qtInt); qtInt = null; qtSec = sec; qtLeft = sec; paintQt(); }
+    function toggleQuickTimer() {
+      if (qtInt) { clearInterval(qtInt); qtInt = null; paintQt(); return; }
+      if (qtLeft <= 0) qtLeft = qtSec;
+      qtInt = setInterval(() => {
+        qtLeft--;
+        if (qtLeft <= 5 && qtLeft > 0) Sound.tick(1);
+        if (qtLeft <= 0) { qtLeft = 0; clearInterval(qtInt); qtInt = null; Sound.fanfare(); }
+        paintQt();
+      }, 1000);
+      paintQt();
+    }
+
+    function injectNavigationExtras() {
+      const sideNav = document.querySelector(".sidebar .side-nav");
+      if (sideNav && !document.getElementById("navWikiBtn")) {
+        const wBtn = document.createElement("button");
+        wBtn.className = "nav-pill";
+        wBtn.id = "navWikiBtn";
+        wBtn.onclick = () => openWikiModal("wizard");
+        wBtn.innerHTML = `<span class="nav-ico sq-ico" style="--c:#8b5cf6;">${ic("book")}</span><span id="navWikiLbl">${tx("wikiBtn")}</span>`;
+        sideNav.appendChild(wBtn);
+      }
+
+      const sideFooter = document.querySelector(".sidebar .side-footer");
+      if (sideFooter && !document.getElementById("sideFeedbackBtn")) {
+        const fBtn = document.createElement("button");
+        fBtn.className = "sup-link cd-hide-in-live";
+        fBtn.id = "sideFeedbackBtn";
+        fBtn.onclick = openFeedbackModal;
+        fBtn.innerHTML = `${ic("sparkles")}<span id="sideFeedbackLbl">${tx("feedbackBtn")}</span>`;
+        const newActBtn = document.getElementById("newActivityBtn");
+        sideFooter.insertBefore(fBtn, newActBtn);
+      }
+
+      // Top header capsule: "+ Crear Actividad" always reachable from any screen!
+      const phRight = document.querySelector(".page-header .ph-right");
+      const helpBtn = document.getElementById("helpBtn");
+      if (phRight && !document.getElementById("cdTopCreateBtn")) {
+        const createBtn = document.createElement("button");
+        createBtn.className = "btn btn-sm pill cd-top-create cd-hide-in-live";
+        createBtn.id = "cdTopCreateBtn";
+        createBtn.onclick = () => openActivityModal("unjumble");
+        createBtn.innerHTML = `${ic("plus")}<span id="cdTopCreateLbl">${tx("createStudentActBtn").replace(/^\+\s*/, "")}</span>`;
+        phRight.insertBefore(createBtn, phRight.firstChild);
+
+        const liveBtn = document.createElement("button");
+        liveBtn.className = "btn btn-sm pill";
+        liveBtn.id = "cdLiveModeBtn";
+        liveBtn.onclick = toggleLiveClassMode;
+        liveBtn.innerHTML = `${ic("eye")}<span id="cdLiveLbl">${tx("liveMode")}</span>`;
+
+        const timerBtn = document.createElement("button");
+        timerBtn.className = "btn btn-sm pill";
+        timerBtn.id = "cdTimerTopBtn";
+        timerBtn.onclick = openQuickTimer;
+        timerBtn.innerHTML = `${ic("timer")}<span>${tx("timerBtn")}</span>`;
+
+        phRight.insertBefore(timerBtn, helpBtn);
+        phRight.insertBefore(liveBtn, helpBtn);
+      }
+    }
+
+    const _origApplyLanguage = applyLanguage;
+    applyLanguage = function() {
+      ensureWizardDOM();
+      _origApplyLanguage();
+      injectNavigationExtras();
+      const wLbl = document.getElementById("navWikiLbl");
+      if (wLbl) wLbl.textContent = tx("wikiBtn");
+      const fLbl = document.getElementById("sideFeedbackLbl");
+      if (fLbl) fLbl.textContent = tx("feedbackBtn");
+      const lLbl = document.getElementById("cdLiveLbl");
+      if (lLbl) lLbl.textContent = tx("liveMode");
+      const cLbl = document.getElementById("cdTopCreateLbl");
+      if (cLbl) cLbl.textContent = tx("createStudentActBtn").replace(/^\+\s*/, "");
+      checkMobileGuard();
+    };
+
+    ["toolWizardModal", "wikiModal", "feedbackModal"].forEach(id => {
+      document.getElementById(id)?.addEventListener("click", (e) => {
+        if (e.target.id === id) {
+          if (id === "toolWizardModal") closeToolWizard();
+          if (id === "wikiModal") closeWikiModal();
+          if (id === "feedbackModal") closeFeedbackModal();
+        }
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      const sb = document.getElementById("soundBar");
+      if (sb && sb.classList.contains("sound-pop-open") && !e.target.closest("#soundBar") && !e.target.closest("[onclick*='sound-pop-open']")) {
+        sb.classList.remove("sound-pop-open");
+      }
+    });
+
+    injectNavigationExtras();
+    checkMobileGuard();
+    mountInlineWheelHamster();
+    renderAll();
+
   </script>
 </body>
 </html>
