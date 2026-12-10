@@ -12658,6 +12658,687 @@ ${body}`);
       }
     });
 
+
+    /* --- 9. COMPACT ACTIVITY VIEW, PER-ACTIVITY DIFFICULTY & TIMER, START SCREEN AND FOCUS MODE --- */
+    // Each activity remembers its own difficulty and timer (deck.difficulty, deck.timer = { on, sec }).
+    // Hard always uses a timer. The ▶ Start button enlarges the activity and starts the timer.
+    ICONS.pause = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+    const CD_X = {
+      es: {
+        settings: "Ajustes", start: "Empezar", startHint: "La actividad se agranda y el contador empieza a correr.",
+        justView: "Solo ver la actividad", noTimer: "Sin contador", timer: "Contador", useTimer: "Usar contador",
+        timerHardNote: "En Difícil el contador siempre está activo.", timerNote: "Puedes cambiarlo durante la clase.",
+        perItem: { unjumble: "por palabra", sentence: "por oración", paragraph: "por párrafo", vocab: "por tarjeta", wordsearch: "en total" },
+        timeUp: "¡Tiempo!", timeUpSub: "Se acabó el tiempo. ¿Qué quieres hacer?", add30: "+30 s", showAnswer: "Mostrar respuesta",
+        retry: "Reintentar", next: "Siguiente", answer: "Respuesta", pause: "Pausar", resume: "Continuar", restart: "Reiniciar",
+        exitFocus: "Salir de pantalla grande", bigScreen: "Pantalla grande", done: "¡Resuelto!",
+        wzStep5: "Ajustes", wzS5Title: "Paso 5 · Dificultad y contador", wzS5Sub: "Elige qué tan difícil será y si la actividad tendrá tiempo límite. Puedes cambiarlo después en clase.",
+        dEasy: "Con pistas. Los errores se marcan al instante. Ideal para practicar.",
+        dMedium: "Con pistas. Los errores se marcan al presionar Comprobar.",
+        dHard: "Sin pistas y con contador. Un error mezcla de nuevo las fichas.",
+        summary: "Resumen", sec: "s", min: "min", close: "Cerrar"
+      },
+      en: {
+        settings: "Settings", start: "Start", startHint: "The activity gets bigger and the timer starts.",
+        justView: "Just view the activity", noTimer: "No timer", timer: "Timer", useTimer: "Use a timer",
+        timerHardNote: "In Hard, the timer is always on.", timerNote: "You can change it during class.",
+        perItem: { unjumble: "per word", sentence: "per sentence", paragraph: "per paragraph", vocab: "per card", wordsearch: "in total" },
+        timeUp: "Time's up!", timeUpSub: "The time ran out. What would you like to do?", add30: "+30 s", showAnswer: "Show answer",
+        retry: "Try again", next: "Next", answer: "Answer", pause: "Pause", resume: "Resume", restart: "Restart",
+        exitFocus: "Exit big screen", bigScreen: "Big screen", done: "Solved!",
+        wzStep5: "Settings", wzS5Title: "Step 5 · Difficulty and timer", wzS5Sub: "Choose how hard it will be and whether it has a time limit. You can change it later in class.",
+        dEasy: "Hints on. Mistakes are marked right away. Great for practice.",
+        dMedium: "Hints on. Mistakes are marked when you press Check.",
+        dHard: "No hints and a timer. A mistake reshuffles the tiles.",
+        summary: "Summary", sec: "s", min: "min", close: "Close"
+      }
+    };
+    const ux = (k) => (CD_X[state.lang] || CD_X.es)[k] ?? k;
+
+    // Timer limits per activity type (seconds). "total" = one timer for the whole activity.
+    const CD_TIME = {
+      unjumble:   { min: 15,  max: 90,  def: 30,  step: 5,  per: "item" },
+      sentence:   { min: 20,  max: 120, def: 45,  step: 5,  per: "item" },
+      paragraph:  { min: 60,  max: 300, def: 120, step: 15, per: "item" },
+      vocab:      { min: 10,  max: 60,  def: 20,  step: 5,  per: "item" },
+      wordsearch: { min: 120, max: 600, def: 300, step: 15, per: "total" }
+    };
+    const cdCfg = (type) => CD_TIME[type] || CD_TIME.unjumble;
+    const cdClamp = (type, v) => { const c = cdCfg(type); const n = Math.round(Number(v) || c.def); return Math.min(c.max, Math.max(c.min, n)); };
+    const cdFmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    const cdFmtLong = (type, s) => s >= 60 && s % 60 === 0 ? `${s / 60} ${ux("min")}` : (s >= 60 ? cdFmt(s) : `${s} ${ux("sec")}`);
+    function deckDifficulty(deck) { return deck && deck.difficulty ? deck.difficulty : state.difficulty; }
+    function deckTimer(deck) {
+      const tm = (deck && deck.timer) || {};
+      const hard = deckDifficulty(deck) === "hard";
+      return { on: hard || !!tm.on, sec: cdClamp(deck ? deck.type : "unjumble", tm.sec) };
+    }
+
+    // ---- Live timer state for the open activity ----
+    let cdRun = { deckId: null, started: false, running: false, left: 0, total: 0, key: null, timeUp: false, reveal: false, int: null, nativeFs: false };
+    function cdStopTimer() { clearInterval(cdRun.int); cdRun.int = null; cdRun.running = false; }
+    function cdResetRun(deck) {
+      cdStopTimer();
+      const tm = deck ? deckTimer(deck) : { sec: 0 };
+      cdRun = { deckId: deck ? deck.id : null, started: false, running: false, left: tm.sec, total: tm.sec, key: null, timeUp: false, reveal: false, int: null, nativeFs: false };
+    }
+    function cdItemKey(deck) { return deck.type === "wordsearch" ? "ws" : String(itemIndex()); }
+    function cdItemDone(deck) {
+      if (!deck) return false;
+      if (deck.type === "wordsearch") return !!(play.ws && play.ws.gen && play.ws.found.size >= play.ws.gen.placed.length);
+      if (deck.type === "vocab") return false;
+      return play.solved.has(itemIndex());
+    }
+    function cdEnsureInterval() {
+      if (cdRun.int) return;
+      cdRun.int = setInterval(cdTick, 1000);
+    }
+    function cdTick() {
+      const deck = activeDeck();
+      if (!deck || deck.id !== cdRun.deckId || !cdRun.running || cdRun.timeUp) return;
+      if (!deckTimer(deck).on) return;
+      if (cdItemDone(deck)) { cdPaint(); return; }
+      cdRun.left--;
+      if (cdRun.left <= 5 && cdRun.left > 0) Sound.tick(1);
+      if (cdRun.left <= 0) { cdRun.left = 0; cdRun.timeUp = true; cdRun.running = false; Sound.buzz(); renderActivityStage(); return; }
+      cdPaint();
+    }
+    function cdPaint() {
+      const deck = activeDeck();
+      if (!deck) return;
+      const done = cdItemDone(deck);
+      const pct = cdRun.total ? Math.max(0, Math.min(100, cdRun.left / cdRun.total * 100)) : 0;
+      const cls = done ? "done" : cdRun.left <= 10 ? "red" : pct <= 40 ? "amber" : "green";
+      document.querySelectorAll(".cd-tbar").forEach(bar => {
+        bar.className = `cd-tbar ${cls}`;
+        const fill = bar.querySelector(".cd-tbar-fill"); if (fill) fill.style.width = `${done ? 100 : pct}%`;
+        const tm = bar.querySelector(".cd-tbar-time"); if (tm) tm.innerHTML = done ? `${ic("check")} ${ux("done")}` : `${ic("timer")} ${cdFmt(cdRun.left)}`;
+        const pb = bar.querySelector(".cd-tbar-play"); if (pb) { pb.innerHTML = ic(cdRun.running ? "pause" : "play"); pb.title = cdRun.running ? ux("pause") : ux("resume"); }
+      });
+      const mt = document.getElementById("cdMiniTime");
+      if (mt) {
+        const on = deckTimer(deck).on && cdRun.started;
+        mt.parentElement.style.display = on ? "" : "none";
+        mt.textContent = done ? "✓" : cdFmt(cdRun.left);
+        mt.parentElement.classList.toggle("red", !done && cdRun.left <= 10);
+        const mp = document.getElementById("cdMiniPlay"); if (mp) mp.innerHTML = ic(cdRun.running ? "pause" : "play");
+      }
+    }
+
+    // ---- Actions ----
+    function cdStart(native = false) {
+      const deck = activeDeck(); if (!deck) return;
+      if (cdRun.deckId !== deck.id) cdResetRun(deck);
+      const tm = deckTimer(deck);
+      cdRun.started = true; cdRun.timeUp = false; cdRun.reveal = false;
+      cdRun.total = tm.sec; cdRun.left = tm.sec; cdRun.key = cdItemKey(deck);
+      cdRun.running = tm.on;
+      if (tm.on) cdEnsureInterval();
+      cdEnterFocus(native);
+      Sound.whoosh();
+      renderActivityStage();
+    }
+    function cdJustView() { const deck = activeDeck(); if (!deck) return; cdRun.started = true; cdRun.running = false; renderActivityStage(); }
+    function cdToggleTimer() {
+      const deck = activeDeck(); if (!deck || !deckTimer(deck).on) return;
+      if (cdRun.timeUp) return;
+      cdRun.started = true;
+      cdRun.running = !cdRun.running;
+      if (cdRun.running) cdEnsureInterval();
+      Sound.tick(0.8);
+      cdPaint();
+    }
+    function cdAddTime(sec) {
+      cdRun.left += sec; cdRun.timeUp = false; cdRun.reveal = false; cdRun.running = true; cdRun.started = true;
+      cdEnsureInterval(); renderActivityStage();
+    }
+    function cdRestartTimer() {
+      const deck = activeDeck(); if (!deck) return;
+      cdRun.total = deckTimer(deck).sec; cdRun.left = cdRun.total; cdRun.timeUp = false; cdRun.reveal = false;
+      cdRun.running = deckTimer(deck).on && cdRun.started; if (cdRun.running) cdEnsureInterval();
+      renderActivityStage();
+    }
+    function cdRetry() {
+      const deck = activeDeck(); if (!deck) return;
+      cdRun.left = cdRun.total; cdRun.timeUp = false; cdRun.reveal = false; cdRun.running = true; cdEnsureInterval();
+      if (deck.type === "wordsearch") { play.ready = false; initItemState(deck); renderActivityStage(); }
+      else resetCurrentItem();
+    }
+    function cdNext() {
+      cdRun.timeUp = false; cdRun.reveal = false; cdRun.running = true; cdEnsureInterval();
+      changeItem(1);
+    }
+    function cdReveal() {
+      const deck = activeDeck(); if (!deck) return;
+      if (deck.type === "wordsearch") { play.ws.showSol = true; cdRun.timeUp = false; renderActivityStage(); return; }
+      if (deck.type === "vocab") { play.flipped = true; cdRun.timeUp = false; renderActivityStage(); return; }
+      cdRun.reveal = true; renderActivityStage();
+    }
+    function cdAnswerText(deck) {
+      const item = currentItem(deck); if (!item) return "";
+      if (deck.type === "paragraph") return parseParagraphBlanks(item.text).blanks.map((b, i) => `${i + 1}. ${b}`).join("   ");
+      return item.target || item.definition || "";
+    }
+
+    // ---- Focus (big screen) mode ----
+    function cdEnterFocus(native = false) {
+      document.body.classList.add("cd-focus");
+      cdShowMini();
+      if (native && !document.fullscreenElement) {
+        cdRun.nativeFs = true;
+        document.documentElement.requestFullscreen?.().catch(() => { cdRun.nativeFs = false; });
+      }
+    }
+    function cdExitFocus() {
+      document.body.classList.remove("cd-focus", "cd-insp-open", "cd-mini-show");
+      if (cdRun.nativeFs && document.fullscreenElement) document.exitFullscreen?.();
+      cdRun.nativeFs = false;
+    }
+    function cdToggleFocus() {
+      if (document.body.classList.contains("cd-focus")) { cdExitFocus(); return; }
+      if (!cdRun.started) cdStart(true); else cdEnterFocus(true);
+    }
+    function cdToggleSettings(force) {
+      const on = typeof force === "boolean" ? force : !document.body.classList.contains("cd-insp-open");
+      document.body.classList.toggle("cd-insp-open", on);
+    }
+    let cdMiniTimer = null;
+    function cdShowMini() {
+      if (!document.body.classList.contains("cd-focus")) return;
+      document.body.classList.add("cd-mini-show");
+      clearTimeout(cdMiniTimer);
+      cdMiniTimer = setTimeout(() => {
+        if (!document.querySelector(".cd-mini:hover")) document.body.classList.remove("cd-mini-show");
+      }, 3000);
+    }
+    document.addEventListener("mousemove", cdShowMini, { passive: true });
+    document.addEventListener("touchstart", cdShowMini, { passive: true });
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && cdRun.nativeFs) { cdRun.nativeFs = false; document.body.classList.remove("cd-focus", "cd-insp-open", "cd-mini-show"); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || document.querySelector(".modal-backdrop.open")) return;
+      if (document.body.classList.contains("cd-insp-open")) { cdToggleSettings(false); return; }
+      if (document.body.classList.contains("cd-focus")) cdExitFocus();
+    });
+    // Close the settings drawer when clicking outside it (pointerdown runs before re-renders replace the DOM).
+    document.addEventListener("pointerdown", (e) => {
+      if (!document.body.classList.contains("cd-insp-open")) return;
+      if (e.target.closest(".pg-inspector, .cd-set-btn, .cd-mini, .modal-backdrop")) return;
+      cdToggleSettings(false);
+    }, true);
+
+    function cdMountMini() {
+      if (document.getElementById("cdMini")) return;
+      const bar = document.createElement("div");
+      bar.className = "cd-mini"; bar.id = "cdMini";
+      bar.innerHTML = `
+        <button type="button" class="cd-set-btn" id="cdMiniSet" onclick="cdToggleSettings()">${ic("settings")}</button>
+        <span class="cd-mini-sep"></span>
+        <button type="button" id="cdMiniPrev" onclick="changeItem(-1)">${ic("chevronLeft")}</button>
+        <button type="button" id="cdMiniNext" onclick="changeItem(1)">${ic("chevronRight")}</button>
+        <span class="cd-mini-timer"><span class="cd-mini-sep"></span>
+          <b id="cdMiniTime">0:00</b>
+          <button type="button" id="cdMiniPlay" onclick="cdToggleTimer()">${ic("pause")}</button>
+          <button type="button" id="cdMiniAdd" onclick="cdAddTime(30)" style="width:auto;padding:0 10px;font-weight:800;font-size:12px;">+30</button>
+          <button type="button" id="cdMiniRestart" onclick="cdRestartTimer()">${ic("undo")}</button>
+        </span>
+        <span class="cd-mini-sep"></span>
+        <button type="button" id="cdMiniExit" onclick="cdExitFocus()">${ic("x")}</button>`;
+      document.body.appendChild(bar);
+    }
+    function cdMiniLabels() {
+      const set = (id, label) => { const el = document.getElementById(id); if (el) { el.title = label; el.setAttribute("aria-label", label); } };
+      set("cdMiniSet", ux("settings")); set("cdMiniPrev", t("prev")); set("cdMiniNext", t("next"));
+      set("cdMiniPlay", ux("pause")); set("cdMiniAdd", ux("add30")); set("cdMiniRestart", ux("restart")); set("cdMiniExit", ux("exitFocus"));
+      const deck = activeDeck();
+      const multi = deck && deck.items.length > 1 && deck.type !== "wordsearch";
+      ["cdMiniPrev", "cdMiniNext"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = multi ? "" : "none"; });
+    }
+
+    // ---- Settings set from the drawer ----
+    function cdSetTimerOn(on) {
+      const deck = activeDeck(); if (!deck) return;
+      deck.timer = { ...(deck.timer || {}), on: !!on, sec: deckTimer(deck).sec };
+      saveState();
+      cdRun.total = deckTimer(deck).sec; cdRun.left = cdRun.total; cdRun.timeUp = false;
+      cdRun.running = !!on && cdRun.started; if (cdRun.running) cdEnsureInterval();
+      renderActivityStage();
+    }
+    function cdSetTimerSec(v, commit) {
+      const deck = activeDeck(); if (!deck) return;
+      const sec = cdClamp(deck.type, v);
+      deck.timer = { ...(deck.timer || {}), on: deckTimer(deck).on, sec };
+      const lbl = document.getElementById("cdSecLbl"); if (lbl) lbl.textContent = `${cdFmtLong(deck.type, sec)} ${ux("perItem")[deck.type] || ""}`;
+      if (commit) {
+        saveState();
+        cdRun.total = sec; cdRun.left = sec; cdRun.timeUp = false;
+        renderActivityStage();
+      }
+    }
+
+    const _cdOrigSetDifficulty = setDifficulty;
+    setDifficulty = function(level) {
+      const deck = activeDeck();
+      if (deck && !activityHome) {
+        deck.difficulty = level;
+        if (level === "hard") deck.timer = { ...(deck.timer || {}), on: true, sec: deckTimer(deck).sec };
+        cdRun.total = deckTimer(deck).sec; cdRun.left = cdRun.total; cdRun.timeUp = false; cdRun.reveal = false;
+        cdRun.running = deckTimer(deck).on && cdRun.started; if (cdRun.running) cdEnsureInterval();
+      }
+      _cdOrigSetDifficulty(level);
+    };
+
+    // ---- Activity view: compact toolbar, settings drawer, timer bar and overlays ----
+    const _cdPrevRenderActivityStage = renderActivityStage;
+    renderActivityStage = function() {
+      let deck = activeDeck();
+      // Each activity uses its own saved difficulty.
+      if (deck && !activityHome && deck.difficulty && state.difficulty !== deck.difficulty) {
+        state.difficulty = deck.difficulty;
+        play.ready = false;
+      }
+      _cdPrevRenderActivityStage();
+      deck = activeDeck();
+      const stage = document.getElementById("activityStage");
+      const page = stage?.querySelector(".pg-page");
+      document.getElementById("cdInspDrawer")?.remove();
+      if (!deck || activityHome || !page) {
+        if (cdRun.deckId) { cdResetRun(null); cdExitFocus(); }
+        document.body.classList.remove("cd-act-started");
+        return;
+      }
+      if (cdRun.deckId !== deck.id) cdResetRun(deck);
+
+      const tm = deckTimer(deck);
+      cdRun.total = tm.sec;
+      const key = cdItemKey(deck);
+      if (cdRun.key === null) cdRun.key = key;
+      if (key !== cdRun.key) {
+        cdRun.key = key; cdRun.timeUp = false; cdRun.reveal = false;
+        if (cdCfg(deck.type).per === "item") cdRun.left = tm.sec;
+      }
+      if (!cdRun.running && !cdRun.timeUp && cdRun.left > tm.sec) cdRun.left = tm.sec;
+
+      // Toolbar: icon-only tools with tooltips, settings + start buttons, fullscreen = big screen.
+      const toolbar = stage.querySelector(".pg-toolbar");
+      const tools = stage.querySelector(".pg-tools");
+      if (tools) {
+        tools.querySelectorAll(".pg-tool").forEach(b => {
+          const label = b.querySelector("span:not(.pg-tool-ico)")?.textContent || "";
+          if (label) { b.title = label; b.setAttribute("aria-label", label); }
+          if ((b.getAttribute("onclick") || "").includes("fullscreenBtn")) {
+            b.setAttribute("onclick", "cdToggleFocus()");
+            b.title = ux("bigScreen");
+          }
+        });
+        const howto = toolbar.querySelector(".cd-act-howto");
+        if (howto) { howto.title = tx("howToUse"); howto.classList.add("cd-icon-pill"); }
+        const set = document.createElement("button");
+        set.type = "button"; set.className = "cd-subtle-pill cd-set-btn"; set.title = ux("settings");
+        set.innerHTML = `${ic("settings")}<span>${ux("settings")}</span>`;
+        set.onclick = () => cdToggleSettings();
+        tools.insertBefore(set, tools.firstChild);
+        const go = document.createElement("button");
+        go.type = "button"; go.className = "btn btn-primary btn-sm cd-start-btn";
+        go.innerHTML = `${ic("play")}<span>${ux("start")}</span>`;
+        go.onclick = () => cdStart(false);
+        toolbar.appendChild(go);
+      }
+
+      // Settings drawer: difficulty (already there) + timer section.
+      const insp = stage.querySelector(".pg-inspector");
+      if (insp) {
+        const c = cdCfg(deck.type);
+        const hard = deckDifficulty(deck) === "hard";
+        const head = document.createElement("div");
+        head.className = "cd-insp-head";
+        head.innerHTML = `<b>${ic("settings")} ${ux("settings")}</b><button type="button" class="pg-round" onclick="cdToggleSettings(false)" title="${escapeAttr(ux("close"))}">${ic("x")}</button>`;
+        insp.insertBefore(head, insp.firstChild);
+        const sec = document.createElement("section");
+        sec.className = "pg-sec cd-timer-sec";
+        sec.innerHTML = `
+          <div class="pg-sec-title">${ic("timer")} ${ux("timer")}</div>
+          <label class="cd-switch ${hard ? "locked" : ""}">
+            <input type="checkbox" ${tm.on ? "checked" : ""} ${hard ? "disabled" : ""} onchange="cdSetTimerOn(this.checked)">
+            <span class="cd-sw"></span><span>${ux("useTimer")}</span>
+          </label>
+          <div class="cd-range ${tm.on ? "" : "off"}">
+            <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${tm.sec}" ${tm.on ? "" : "disabled"}
+              oninput="cdSetTimerSec(this.value, false)" onchange="cdSetTimerSec(this.value, true)">
+            <div class="cd-range-row"><small>${cdFmtLong(deck.type, c.min)}</small><b id="cdSecLbl">${cdFmtLong(deck.type, tm.sec)} ${ux("perItem")[deck.type] || ""}</b><small>${cdFmtLong(deck.type, c.max)}</small></div>
+          </div>
+          <p class="pg-note">${hard ? ux("timerHardNote") : ux("timerNote")}</p>`;
+        const diffSec = insp.querySelector(".pg-sec");
+        if (diffSec && diffSec.nextSibling) insp.insertBefore(sec, diffSec.nextSibling); else insp.appendChild(sec);
+        // The drawer lives on <body> so it floats above everything (also in big-screen mode).
+        insp.id = "cdInspDrawer";
+        document.body.appendChild(insp);
+      }
+
+      // Timer bar at the top of the activity.
+      if (tm.on && cdRun.started) {
+        const bar = document.createElement("div");
+        bar.className = "cd-tbar green";
+        bar.innerHTML = `
+          <div class="cd-tbar-track"><div class="cd-tbar-fill"></div></div>
+          <div class="cd-tbar-row">
+            <span class="cd-tbar-time"></span>
+            <span class="cd-tbar-acts">
+              <button type="button" class="cd-tbar-play" onclick="cdToggleTimer()"></button>
+              <button type="button" onclick="cdAddTime(30)" title="${escapeAttr(ux("add30"))}" style="width:auto;padding:0 9px;font-weight:800;font-size:12px;">+30</button>
+              <button type="button" onclick="cdRestartTimer()" title="${escapeAttr(ux("restart"))}">${ic("undo")}</button>
+            </span>
+          </div>`;
+        page.insertBefore(bar, page.firstChild);
+      }
+
+      // Start screen (until the teacher presses Start or "just view").
+      page.classList.toggle("cd-has-overlay", !cdRun.started || cdRun.timeUp);
+      if (!cdRun.started) {
+        const lvl = deckDifficulty(deck);
+        const ov = document.createElement("div");
+        ov.className = "cd-start";
+        ov.innerHTML = `
+          <div class="cd-start-card">
+            ${typeBadge(deck.type, "lg")}
+            <h2>${escapeHtml(deck.title)}</h2>
+            <p class="cd-start-sub">${escapeHtml(t(TYPE_LABELS[deck.type] || "tUnjumble"))} · ${escapeHtml(studentOf(deck))}</p>
+            <div class="cd-start-chips">
+              ${deck.type !== "vocab" ? `<span class="cd-chip lvl-${lvl}"><i></i>${escapeHtml(t(lvl))}</span>` : ""}
+              <span class="cd-chip">${ic("timer")} ${tm.on ? `${escapeHtml(cdFmtLong(deck.type, tm.sec))} ${escapeHtml(ux("perItem")[deck.type] || "")}` : escapeHtml(ux("noTimer"))}</span>
+            </div>
+            <button type="button" class="btn btn-primary cd-start-go" onclick="cdStart(false)">${ic("play")}<span>${ux("start")}</span></button>
+            <p class="cd-start-hint">${ux("startHint")}</p>
+            <div class="cd-start-links">
+              <button type="button" class="cd-link" onclick="cdJustView()">${ux("justView")}</button>
+              <span>·</span>
+              <button type="button" class="cd-link cd-set-btn" onclick="cdToggleSettings(true)">${ic("settings")} ${ux("settings")}</button>
+            </div>
+          </div>`;
+        page.appendChild(ov);
+      } else if (cdRun.timeUp) {
+        const multi = deck.items.length > 1 && deck.type !== "wordsearch";
+        const ov = document.createElement("div");
+        ov.className = "cd-start cd-timeup";
+        ov.innerHTML = `
+          <div class="cd-start-card">
+            <div class="cd-timeup-ico">${ic("timer")}</div>
+            <h2>${ux("timeUp")}</h2>
+            <p class="cd-start-sub">${ux("timeUpSub")}</p>
+            ${cdRun.reveal ? `<div class="cd-answer"><small>${ux("answer")}</small><b>${escapeHtml(cdAnswerText(deck))}</b></div>` : ""}
+            <div class="cd-timeup-acts">
+              <button type="button" class="btn" onclick="cdAddTime(30)">${ux("add30")}</button>
+              ${cdRun.reveal ? "" : `<button type="button" class="btn" onclick="cdReveal()">${ic("bulb")} ${ux("showAnswer")}</button>`}
+              <button type="button" class="btn" onclick="cdRetry()">${ic("undo")} ${ux("retry")}</button>
+              ${multi ? `<button type="button" class="btn btn-primary" onclick="cdNext()">${ux("next")} ${ic("chevronRight")}</button>` : ""}
+            </div>
+          </div>`;
+        page.appendChild(ov);
+      }
+
+      document.body.classList.toggle("cd-act-started", !!cdRun.started);
+      cdMountMini();
+      cdMiniLabels();
+      cdPaint();
+    };
+
+    // Leaving My Activities stops the timer and the big screen.
+    const _cdOrigSetView = setView;
+    setView = function(view) {
+      if (view !== "activities") {
+        cdStopTimer(); cdExitFocus();
+        document.getElementById("cdInspDrawer")?.remove();
+      }
+      _cdOrigSetView(view);
+    };
+    document.querySelectorAll(".nav-pill").forEach(pill => { pill.onclick = () => setView(pill.dataset.view); });
+
+    // The header fullscreen button also uses big-screen mode while an activity is open.
+    (function cdRebindFullscreen() {
+      const btn = document.getElementById("fullscreenBtn");
+      if (!btn) return;
+      const orig = btn.onclick;
+      btn.onclick = (e) => {
+        const pg = document.querySelector("#activityStage .pg-page");
+        if (pg && pg.offsetParent !== null && activeDeck() && !activityHome) { cdToggleFocus(); return; }
+        if (orig) orig.call(btn, e);
+      };
+    })();
+
+    // ---- Wizard: new step 5 "Settings" (difficulty + timer) ----
+    let cdWz = { diff: "medium", on: false, sec: null };
+    const _cdOrigOpenActivityModal = openActivityModal;
+    openActivityModal = function(presetType = "unjumble", deckId = null) {
+      const deck = deckId && state.decks.find(d => d.id === deckId);
+      cdWz = deck
+        ? { diff: deck.difficulty || state.difficulty || "medium", on: !!(deck.timer && deck.timer.on), sec: deck.timer && deck.timer.sec || null }
+        : { diff: "medium", on: false, sec: null };
+      _cdOrigOpenActivityModal(presetType, deckId);
+    };
+    setWizardStep = function(step) {
+      wzStep = Math.max(1, Math.min(5, step));
+      renderWizardUI();
+    };
+    const _cdOrigWizardNext = handleWizardNext;
+    handleWizardNext = function() {
+      if (wzStep === 4) { setWizardStep(5); return; }
+      _cdOrigWizardNext();
+    };
+    function cdWzPick(lvl) { cdWz.diff = lvl; if (lvl === "hard") cdWz.on = true; Sound.tick(0.7); renderWizardUI(); }
+    function cdWzToggle(on) { cdWz.on = !!on; renderWizardUI(); }
+    function cdWzSec(v) {
+      const type = document.getElementById("inpType").value;
+      cdWz.sec = cdClamp(type, v);
+      const lbl = document.getElementById("cdWzSecLbl");
+      if (lbl) lbl.textContent = `${cdFmtLong(type, cdWz.sec)} ${ux("perItem")[type] || ""}`;
+    }
+    const _cdOrigRenderWizardUI = renderWizardUI;
+    renderWizardUI = function() {
+      const real = wzStep;
+      if (real === 5) wzStep = 4;
+      _cdOrigRenderWizardUI();
+      wzStep = real;
+      const headMount = document.getElementById("wzHeaderMount");
+      const panelsMount = document.getElementById("wzPanelsMount");
+      const dynArea = document.getElementById("dynamicEditorArea");
+      if (!headMount || !panelsMount || !dynArea) return;
+
+      const labels = [tx("wzStep1"), tx("wzStep2"), tx("wzStep3"), tx("wzStep4"), ux("wzStep5")];
+      headMount.innerHTML = `
+        <div class="wz-steps" style="--wz-cols:5;">
+          ${labels.map((lbl, idx) => {
+            const n = idx + 1;
+            const cls = n === wzStep ? "active" : (n < wzStep ? "done" : "");
+            return `<button type="button" class="wz-step ${cls}" onclick="setWizardStep(${n})"><i>${n < wzStep ? "✓" : n}</i><span>${escapeHtml(lbl)}</span></button>`;
+          }).join("")}
+        </div>`;
+
+      const nextBtn = document.getElementById("wzNextBtn");
+      const saveBtn = document.getElementById("saveActivityBtn");
+      const prevBtn = document.getElementById("wzPrevBtn");
+      if (prevBtn) prevBtn.style.display = wzStep === 1 ? "none" : "inline-flex";
+      if (nextBtn) nextBtn.style.display = wzStep < 5 ? "inline-flex" : "none";
+      // When editing an existing activity it can be saved from step 4 too.
+      if (saveBtn) saveBtn.style.display = (wzStep === 5 || (wzStep === 4 && editingDeckId)) ? "inline-flex" : "none";
+
+      if (wzStep !== 5) return;
+      dynArea.style.display = "none";
+      const type = document.getElementById("inpType").value;
+      const c = cdCfg(type);
+      cdWz.sec = cdClamp(type, cdWz.sec || c.def);
+      const hard = cdWz.diff === "hard";
+      const on = hard || cdWz.on;
+      const isVocab = type === "vocab";
+      const levels = [["easy", "dEasy"], ["medium", "dMedium"], ["hard", "dHard"]];
+      panelsMount.innerHTML = `
+        <div class="wz-banner"><h4>${ux("wzS5Title")}</h4><p>${ux("wzS5Sub")}</p></div>
+        ${isVocab ? "" : `
+        <label class="form-label">${t("inspDifficulty")}</label>
+        <div class="cd-wz-levels">
+          ${levels.map(([lvl, d]) => `
+            <button type="button" class="cd-wz-level lvl-${lvl} ${cdWz.diff === lvl ? "on" : ""}" onclick="cdWzPick('${lvl}')">
+              <strong><i></i>${escapeHtml(t(lvl))}</strong>
+              <small>${escapeHtml(ux(d))}</small>
+            </button>`).join("")}
+        </div>`}
+        <label class="form-label">${ic("timer")} ${ux("timer")}</label>
+        <div class="cd-wz-timer">
+          <label class="cd-switch ${hard ? "locked" : ""}">
+            <input type="checkbox" ${on ? "checked" : ""} ${hard ? "disabled" : ""} onchange="cdWzToggle(this.checked)">
+            <span class="cd-sw"></span><span>${ux("useTimer")}</span>
+          </label>
+          <div class="cd-range ${on ? "" : "off"}">
+            <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${cdWz.sec}" ${on ? "" : "disabled"} oninput="cdWzSec(this.value)">
+            <div class="cd-range-row"><small>${cdFmtLong(type, c.min)}</small><b id="cdWzSecLbl">${cdFmtLong(type, cdWz.sec)} ${ux("perItem")[type] || ""}</b><small>${cdFmtLong(type, c.max)}</small></div>
+          </div>
+          <p class="pg-note">${hard ? ux("timerHardNote") : ux("timerNote")}</p>
+        </div>`;
+    };
+
+    const _cdPrevSaveActivityFromModal = saveActivityFromModal;
+    saveActivityFromModal = function() {
+      _cdPrevSaveActivityFromModal();
+      if (document.getElementById("activityModal").classList.contains("open")) { // validation failed: show the content step
+        if (wzStep === 5) setWizardStep(4);
+        return;
+      }
+      const deck = activeDeck();
+      if (!deck) return;
+      deck.difficulty = deck.type === "vocab" ? (deck.difficulty || "medium") : cdWz.diff;
+      deck.timer = { on: cdWz.diff === "hard" || !!cdWz.on, sec: cdClamp(deck.type, cdWz.sec) };
+      state.difficulty = deck.difficulty;
+      saveState();
+      cdResetRun(deck);
+      play.ready = false;
+      renderActivityStage();
+    };
+
+    // ---- Styles ----
+    (function cdInjectStyles() {
+      const css = `
+        /* Compact activity view: the exercise gets the space */
+        .pg { gap: 10px; }
+        .pg-toolbar { gap: 8px !important; padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; flex-wrap: nowrap; }
+        .pg-toolbar .tl-back span { display: none; }
+        .pg-doc { flex: 1 1 auto; gap: 10px; }
+        .pg-doc .sq-ico { width: 30px; height: 30px; border-radius: 9px; }
+        .pg-doc-title { font-size: 15.5px; }
+        .pg-doc-sub { font-size: 11.5px; }
+        .pg-tools { flex-wrap: nowrap; align-items: center; gap: 4px; }
+        .pg-tool { min-width: 0; padding: 2px; }
+        .pg-tool > span:not(.pg-tool-ico) { display: none; }
+        .pg-tool-ico { width: 32px; height: 32px; }
+        .cd-act-howto.cd-icon-pill span { display: none; }
+        .cd-set-btn { white-space: nowrap; }
+        .cd-start-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        body.cd-act-started .cd-start-btn { display: none; }
+        .pg-body { grid-template-columns: minmax(0, 1fr) !important; }
+        .pg-page { position: relative; padding: 24px 30px 18px; }
+        .pg-page.cd-has-overlay { min-height: 440px; }
+        .pg-pager { margin-top: 16px; padding-top: 12px; }
+
+        /* Settings drawer (the old right panel) */
+        .pg-inspector {
+          position: fixed !important; top: 12px; right: 12px; bottom: 12px; width: min(320px, calc(100vw - 24px)); z-index: 160;
+          overflow-y: auto; max-height: none !important; transform: translateX(calc(100% + 24px)); transition: transform 0.25s var(--ease, ease);
+          box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.35) !important; background: var(--surface) !important;
+        }
+        body.cd-insp-open .pg-inspector { transform: none; }
+        .pg-insp-tabs { display: none !important; }
+        .cd-insp-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 10px; border-bottom: 0.5px solid var(--hair-strong, var(--border)); }
+        .cd-insp-head b { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+        .cd-insp-head .pg-round { width: 30px; height: 30px; }
+
+        /* Switch + range */
+        .cd-switch { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+        .cd-switch input { position: absolute; opacity: 0; pointer-events: none; }
+        .cd-sw { width: 38px; height: 22px; border-radius: 999px; background: var(--border-strong); position: relative; flex-shrink: 0; transition: background 0.2s; }
+        .cd-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform 0.2s; }
+        .cd-switch input:checked + .cd-sw { background: var(--success); }
+        .cd-switch input:checked + .cd-sw::after { transform: translateX(16px); }
+        .cd-switch.locked { cursor: default; opacity: 0.85; }
+        .cd-range input[type=range] { width: 100%; accent-color: var(--accent); }
+        .cd-range.off { opacity: 0.45; }
+        .cd-range-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 2px; }
+        .cd-range-row small { font-size: 11px; color: var(--text-muted); }
+        .cd-range-row b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+
+        /* Timer bar */
+        .cd-tbar { margin: -6px 0 16px; }
+        .cd-tbar-track { height: 8px; border-radius: 999px; background: var(--ctl, var(--surface-alt)); overflow: hidden; }
+        .cd-tbar-fill { height: 100%; border-radius: inherit; transition: width 0.9s linear, background 0.3s; background: var(--success); }
+        .cd-tbar.amber .cd-tbar-fill { background: var(--warning); }
+        .cd-tbar.red .cd-tbar-fill { background: var(--danger); }
+        .cd-tbar.done .cd-tbar-fill { background: var(--success); }
+        .cd-tbar-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+        .cd-tbar-time { display: inline-flex; align-items: center; gap: 6px; font-family: var(--rounded, inherit); font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+        .cd-tbar-time .ic { width: 17px; height: 17px; }
+        .cd-tbar.red .cd-tbar-time { color: var(--danger); animation: throb 1s ease-in-out infinite; }
+        .cd-tbar.done .cd-tbar-time { color: var(--success); animation: none; }
+        .cd-tbar-acts { display: flex; gap: 4px; }
+        .cd-tbar-acts button, .cd-mini button { height: 30px; min-width: 30px; border-radius: 999px; border: none; background: var(--ctl, var(--surface-alt)); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font: inherit; }
+        .cd-tbar-acts button:hover, .cd-mini button:hover { background: var(--accent); color: #fff; }
+        .cd-tbar-acts .ic, .cd-mini .ic { width: 15px; height: 15px; }
+
+        /* Start and time-up overlays */
+        .cd-start { position: absolute; inset: 0; z-index: 20; border-radius: inherit; display: flex; align-items: center; justify-content: center; padding: 24px;
+          background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: pop 0.2s ease; }
+        .cd-start-card { text-align: center; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .cd-start-card .sq-ico.lg { width: 60px; height: 60px; border-radius: 17px; }
+        .cd-start-card h2 { font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.02em; line-height: 1.15; margin: 4px 0 0; }
+        .cd-start-sub { color: var(--text-muted); font-size: 14px; margin: 0; }
+        .cd-start-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0 6px; }
+        .cd-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: var(--ctl, var(--surface-alt)); }
+        .cd-chip .ic { width: 14px; height: 14px; }
+        .cd-chip i, .cd-wz-level i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .lvl-easy i { background: var(--success); } .lvl-medium i { background: var(--warning); } .lvl-hard i { background: var(--danger); }
+        .cd-start-go { font-size: 17px !important; padding: 13px 34px !important; border-radius: 999px !important; display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
+        .cd-start-go .ic { width: 18px; height: 18px; }
+        .cd-start-hint { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+        .cd-start-links { display: flex; gap: 8px; align-items: center; color: var(--text-muted); font-size: 13px; }
+        .cd-link { border: none; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px; }
+        .cd-link .ic { width: 14px; height: 14px; }
+        .cd-timeup .cd-timeup-ico { width: 64px; height: 64px; border-radius: 50%; background: var(--danger-soft); color: var(--danger); display: flex; align-items: center; justify-content: center; animation: throb 0.8s ease-in-out 3; }
+        .cd-timeup .cd-timeup-ico .ic { width: 32px; height: 32px; }
+        .cd-timeup-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+        .cd-answer { background: var(--success-soft); color: var(--text); border-radius: 14px; padding: 10px 16px; max-width: 100%; }
+        .cd-answer small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--success); }
+        .cd-answer b { font-size: 18px; overflow-wrap: anywhere; }
+
+        /* Big screen (focus) mode */
+        body.cd-focus .sidebar, body.cd-focus .page-header, body.cd-focus #studentStrip, body.cd-focus .pg-toolbar { display: none !important; }
+        body.cd-focus .main-area { max-width: none !important; padding: 18px 26px 90px !important; }
+        body.cd-focus .pg-page { max-width: 1240px; margin: 0 auto; width: 100%; zoom: 1.18; padding: 26px 34px 18px; }
+        body.cd-focus .pg-page .paragraph-display { font-size: 22px; }
+        .cd-mini { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); z-index: 150; display: none; align-items: center; gap: 4px; padding: 6px 8px;
+          border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+          box-shadow: 0 0 0 0.5px rgba(0,0,0,.1), 0 14px 34px -10px rgba(0,0,0,.35); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
+        body.cd-focus .cd-mini { display: flex; }
+        body.cd-focus.cd-mini-show .cd-mini, .cd-mini:hover { opacity: 1; transform: translate(-50%, 0); }
+        .cd-mini-sep { width: 1px; height: 18px; background: var(--border-strong); margin: 0 3px; display: inline-block; }
+        .cd-mini-timer { display: inline-flex; align-items: center; gap: 4px; }
+        .cd-mini-timer b { font-variant-numeric: tabular-nums; font-size: 15px; min-width: 44px; text-align: center; }
+        .cd-mini-timer.red b { color: var(--danger); }
+
+        /* Wizard step 5 */
+        .cd-wz-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .cd-wz-level { text-align: left; border: 1.5px solid var(--border); background: var(--surface); border-radius: 14px; padding: 10px 12px; cursor: pointer; font: inherit; color: var(--text); display: flex; flex-direction: column; gap: 4px; transition: border-color .15s, background .15s; }
+        .cd-wz-level strong { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
+        .cd-wz-level small { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+        .cd-wz-level.on.lvl-easy { border-color: var(--success); background: var(--success-soft); }
+        .cd-wz-level.on.lvl-medium { border-color: var(--warning); background: var(--warning-soft); }
+        .cd-wz-level.on.lvl-hard { border-color: var(--danger); background: var(--danger-soft); }
+        .cd-wz-timer { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+        @media (max-width: 640px) { .cd-wz-levels { grid-template-columns: minmax(0, 1fr); } .pg-doc-sub { display: none; } }
+        @media (prefers-reduced-motion: reduce) { .cd-tbar.red .cd-tbar-time, .cd-timeup .cd-timeup-ico { animation: none; } }
+      `;
+      const st = document.createElement("style");
+      st.id = "cdFocusStyles";
+      st.textContent = css;
+      document.head.appendChild(st);
+    })();
+
     injectNavigationExtras();
     checkMobileGuard();
     mountInlineWheelHamster();
